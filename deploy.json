@@ -19,6 +19,10 @@
     "id": "f6450eb3-f942-4654-9bfa-3430f6b28615",
     "entry": "smelter.luau"
   },
+  "spinning_wheel": {
+    "id": "8a014f83-67cf-4461-9ffb-54e0ccba14c5",
+    "entry": "spinning_wheel.luau"
+  },
   "stall_thiever": {
     "id": "ab73f393-f509-48d1-8393-1f58e1cce1dd",
     "entry": "stall_thiever.luau"
@@ -34,5 +38,9 @@
   "volcanic_ash": {
     "id": "37ec9a32-9ba4-401a-86f8-0d858e38b5e9",
     "entry": "volcanic_ash.luau"
+  },
+  "warriors_guild": {
+    "id": "02571b40-adcb-4f6e-bf1b-ee6b98b0847c",
+    "entry": "warriors_guild.luau"
   }
 }

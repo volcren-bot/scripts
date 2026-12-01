@@ -1,0 +1,31 @@
+{
+	"queueable": true,
+	"goals": [
+		{
+			"id": "made",
+			"label": "Made"
+		}
+	],
+	"finish_grace_minutes": 2,
+	"settings": {
+		"fields": [
+			{
+				"id": "product",
+				"kind": "choice",
+				"label": "Item",
+				"options": ["Bow string", "Linen yarn"],
+				"default": "Bow string"
+			},
+			{
+				"id": "max_made",
+				"kind": "number",
+				"label": "Max made (0 is unlimited)",
+				"stacked": true,
+				"default": 0,
+				"min": 0,
+				"max": 1000000,
+				"integer": true
+			}
+		]
+	}
+}

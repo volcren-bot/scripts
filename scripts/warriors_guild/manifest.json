@@ -1,0 +1,49 @@
+{
+	"goals": [
+		{
+			"id": "tokens",
+			"label": "Tokens"
+		},
+		{
+			"id": "defenders",
+			"label": "Defenders"
+		}
+	],
+	"finish_grace_minutes": 2,
+	"settings": {
+		"fields": [
+			{
+				"kind": "label",
+				"text": "Start in the Warriors' Guild with a black full helm, platebody and platelegs in the bank or inventory, plus Attack, Strength and Defence potion(3)s and bass. The defender modes fight the cyclopes upstairs and gather tokens at the animators whenever they run out."
+			},
+			{
+				"id": "mode",
+				"kind": "choice",
+				"label": "Mode",
+				"options": [
+					"Automatic",
+					"Dragon defender",
+					"Rune defender",
+					"Adamant defender",
+					"Mithril defender",
+					"Black defender",
+					"Steel defender",
+					"Iron defender",
+					"Bronze defender",
+					"Tokens"
+				],
+				"default": "Automatic"
+			},
+			{
+				"id": "token_goal",
+				"kind": "number",
+				"label": "Tokens to gather (Tokens mode stops there, the others gather up to it when they run out)",
+				"stacked": true,
+				"default": 2000,
+				"min": 0,
+				"max": 1000000,
+				"integer": true
+			}
+		]
+	}
+}
