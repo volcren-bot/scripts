@@ -565,7 +565,7 @@ function Game.setup_antiban()
 	Antiban.add_task(AntibanTasks.adjust_camera, 3 * MINUTE, 0.33)
 	Antiban.add_task(AntibanTasks.random_camera_task, 7 * MINUTE, 0.33)
 	Antiban.add_task(AntibanTasks.random_mouse_task, 8 * MINUTE, 0.33)
-	Antiban.add_task(AntibanTasks.random_chat_task, 9 * MINUTE, 0.33)
+	Antiban.add_task(AntibanTasks.random_chat_task, 120 * MINUTE, 0.33)
 	Antiban.add_task(AntibanTasks.lose_focus, 10 * MINUTE, 0.33)
 	Antiban.add_task(AntibanTasks.random_game_tab_task, 12 * MINUTE, 0.33)
 	Antiban.add_task(AntibanTasks.hover_skills, 18 * MINUTE, 0.33)
@@ -584,7 +584,7 @@ function Game.setup_antiban()
 
 	Antiban.add_async_task(AntibanTasks.random_tab, 40 * SECOND, 0.4, "outside")
 	Antiban.add_async_task(AntibanTasks.hover_skills, 100 * SECOND, 0.4, "outside")
-	Antiban.add_async_task(AntibanTasks.random_chat_tab, 50 * SECOND, 0.4, "outside")
+	Antiban.add_async_task(AntibanTasks.random_chat_tab, 60 * MINUTE, 0.4, "outside")
 
 	Antiban.sync_config()
 	S.antiban_ready = true
