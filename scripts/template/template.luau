@@ -7,8 +7,10 @@ type ClientState = Host.ClientState
 local Antiban = require("@volcren/antiban")
 local AntibanTasks = require("@volcren/antiban_tasks")
 local Biometrics = require("@volcren/biometrics")
+local ChatTabs = require("@volcren/chat_tabs")
 local GameState = require("@volcren/game_state")
 local Handoff = require("@volcren/handoff")
+local Inventory = require("@volcren/inventory")
 local Log = require("@volcren/log")
 local Login = require("@volcren/login")
 local Random = require("@volcren/random")
@@ -277,6 +279,14 @@ local function close_stray()
 	Toplevel.escape_clear()
 end
 
+function Loop.restore_tabs()
+	if Toplevel.has_interface() then
+		return
+	end
+	Inventory.open()
+	ChatTabs.open("all")
+end
+
 function Loop.wrap_up()
 	local settled, why = Handoff.settle()
 	if not settled then
@@ -308,6 +318,9 @@ function Loop.run()
 			break
 		end
 		close_stray()
+		if state ~= "LOGIN" and state ~= "LOADING" then
+			Loop.restore_tabs()
+		end
 		Handler.states[state]()
 
 		Antiban.do_async_tasks("outside")
