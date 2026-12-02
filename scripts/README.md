@@ -6,4 +6,6 @@ Luau file built on the SDK, required as `@volcren/<module>` (code and docs in th
 
 A script's settings live in a `manifest.json` beside its entry file, read with `Host.settings()` (see `Host.settings` in `sdk/luau/docs/host.md` for the format). The loader shows them before the script starts, and `injector run` without the loader uses their defaults. The deploy uploads the manifest with the revision, unencrypted, and the site refuses an invalid one. A script marked `queueable` there promises to start from any safe idle state, to wrap up when `Handoff.finishing()` turns true and to report `Handoff.blocked` when it can't go on (`sdk/luau/docs/handoff.md`); only mark it once that has run on a live client.
 
+The deploy sends the subjects of the commits that touched a script's folder since the last push as the new revision's changelog, which players read on the script page and in the Discord update post, so write those subjects for players.
+
 Probes and small examples that check a feature against a live client go in the client repo's `sdk/luau/examples/` instead.

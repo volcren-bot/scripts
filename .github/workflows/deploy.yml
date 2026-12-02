@@ -122,6 +122,12 @@ jobs:
               continue
             fi
             [ -n "$entry" ] && args+=(-F "entry=$entry")
+            if [ "$GITHUB_EVENT_NAME" = push ] && ! [[ "$BEFORE" =~ ^0+$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+              changelog="$(git log --no-merges --format='- %s' "$BEFORE..HEAD" -- "$folder")"
+            else
+              changelog="$(git log --no-merges -1 --format='- %s' -- "$folder")"
+            fi
+            [ -z "$changelog" ] || args+=(--form-string "changelog=${changelog:0:2000}")
 
             status="$(curl -sS -o response.json -w '%{http_code}' \
               -H "Authorization: Bearer $token" -H "Origin: $SITE_URL" \
