@@ -1,4 +1,8 @@
 {
+  "barronite_miner": {
+    "id": "0737e56b-88ac-45b4-80e0-6f443619abb5",
+    "entry": "barronite_miner.luau"
+  },
   "blessed_bone_shards": {
     "id": "2f32405a-827f-462d-b893-b33236617679",
     "entry": "blessed_bone_shards.luau"

@@ -1,0 +1,30 @@
+{
+	"queueable": true,
+	"goals": [
+		{
+			"id": "shards",
+			"label": "Shards"
+		}
+	],
+	"finish_grace_minutes": 2,
+	"settings": {
+		"fields": [
+			{
+				"id": "crush",
+				"kind": "check",
+				"label": "Crush deposits at the Barronite Crusher (needs 14 Smithing and a hammer)",
+				"default": true
+			},
+			{
+				"id": "max_shards",
+				"kind": "number",
+				"label": "Max shards (0 is unlimited)",
+				"stacked": true,
+				"default": 0,
+				"min": 0,
+				"max": 1000000,
+				"integer": true
+			}
+		]
+	}
+}
