@@ -7,6 +7,10 @@
     "id": "024793df-9dc9-4652-8a4d-d0060c2403ed",
     "entry": "cooker.luau"
   },
+  "frost_naguas": {
+    "id": "691be102-d08a-4567-aca7-1ec5ee7adf53",
+    "entry": "frost_naguas.luau"
+  },
   "gem_cutter": {
     "id": "c01e12c5-7037-4d4d-b824-c735629033fb",
     "entry": "gem_cutter.luau"

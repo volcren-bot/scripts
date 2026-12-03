@@ -1,0 +1,53 @@
+{
+	"queueable": true,
+	"goals": [
+		{
+			"id": "kills",
+			"label": "Kills"
+		}
+	],
+	"finish_grace_minutes": 2,
+	"settings": {
+		"fields": [
+			{
+				"kind": "label",
+				"text": "Gear",
+				"heading": 2
+			},
+			{
+				"id": "equipment",
+				"kind": "equipment",
+				"label": "Equipment",
+				"row": "layouts"
+			},
+			{
+				"id": "inventory",
+				"kind": "inventory",
+				"label": "Inventory",
+				"row": "layouts"
+			},
+			{
+				"id": "prayers",
+				"kind": "prayer",
+				"label": "Prayers",
+				"locked": ["protect_from_melee", "protect_from_missiles", "protect_from_magic"],
+				"row": "layouts"
+			},
+			{
+				"kind": "label",
+				"text": "Stop conditions",
+				"heading": 2
+			},
+			{
+				"id": "max_kills",
+				"kind": "number",
+				"label": "Max kills (0 is unlimited)",
+				"stacked": true,
+				"default": 0,
+				"min": 0,
+				"max": 100000,
+				"integer": true
+			}
+		]
+	}
+}
