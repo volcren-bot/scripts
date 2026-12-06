@@ -49,5 +49,6 @@
 				"integer": true
 			}
 		]
-	}
+	},
+	"announcements": { "skills": ["Attack", "Strength", "Defence", "Ranged", "Magic", "Hitpoints"] }
 }

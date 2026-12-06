@@ -45,5 +45,13 @@
 				"integer": true
 			}
 		]
+	},
+	"announcements": {
+		"skills": [
+			"Attack",
+			"Strength",
+			"Defence",
+			"Hitpoints"
+		]
 	}
 }

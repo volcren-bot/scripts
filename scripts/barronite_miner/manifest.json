@@ -26,5 +26,11 @@
 				"integer": true
 			}
 		]
+	},
+	"announcements": {
+		"skills": [
+			"Mining",
+			"Smithing"
+		]
 	}
 }

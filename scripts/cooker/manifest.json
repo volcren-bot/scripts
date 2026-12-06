@@ -197,5 +197,10 @@
 				"integer": true
 			}
 		]
+	},
+	"announcements": {
+		"skills": [
+			"Cooking"
+		]
 	}
 }

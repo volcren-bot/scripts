@@ -73,5 +73,6 @@
         "box_first": true
       }
     ]
-  }
+  },
+  "announcements": { "skills": ["Farming"] }
 }

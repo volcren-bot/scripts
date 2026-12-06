@@ -27,5 +27,6 @@
 				"integer": true
 			}
 		]
-	}
+	},
+	"announcements": { "skills": ["Crafting"] }
 }
