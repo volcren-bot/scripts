@@ -8,12 +8,12 @@ local Antiban = require("@volcren/antiban")
 local AntibanTasks = require("@volcren/antiban_tasks")
 local Bankmain = require("@volcren/bankmain")
 local Biometrics = require("@volcren/biometrics")
-local Chat = require("@volcren/chat")
 local ChatTabs = require("@volcren/chat_tabs")
 local GameState = require("@volcren/game_state")
 local GroundItems = require("@volcren/ground_items")
 local Handoff = require("@volcren/handoff")
 local Inventory = require("@volcren/inventory")
+local Item = require("@volcren/item")
 local Log = require("@volcren/log")
 local Login = require("@volcren/login")
 local LoginWorldSwitcher = require("@volcren/login_world_switcher")
@@ -77,7 +77,7 @@ local CONST = {
 	CRUSH = { IDLE_MS = 3500, RECLICKS = 2 },
 	TINY_ANTIBAN = 0.4,
 	JUNK_SLOTS = 4,
-	FIND = "^There.+ inside!$",
+	FINDS = { 25635, 25633, 25690, 25694, 25686, 25688, 25692 },
 }
 
 local Read, Game, Loop, Handler = {}, {}, {}, {}
@@ -594,23 +594,29 @@ function Handler.mine(rock: Host.Loc)
 	end
 end
 
-function Handler.report_finds(since: number): number
-	for _, message in ipairs(Chat.new_messages(since) or {}) do
-		since = message.uid
-		local text = Chat.clean(message.text)
-		if string.match(text, CONST.FIND) then
-			Log.log(NAME, text)
-			Notify.message(text)
-		end
+function Read.find_counts(): { [number]: number }
+	local counts: { [number]: number } = {}
+	for _, id in ipairs(CONST.FINDS) do
+		counts[id] = Inventory.count(id) or 0
 	end
-	return since
+	return counts
+end
+
+function Handler.report_finds(before: { [number]: number })
+	for id, had in pairs(before) do
+		local now = Inventory.count(id) or 0
+		if now > had then
+			Log.log(NAME, `Found {Item.name(id) or id} in a deposit`)
+			Notify.drop(id, now - had, true)
+		end
+		before[id] = now
+	end
 end
 
 function Handler.crush()
 	Log.log(NAME, `Crushing {snap.deposits} deposits`)
 	local crusher = Objects.nearest(CONST.CRUSHER.name, snap.me)
-	local last = Chat.last_message()
-	local since = last and last.uid or 0
+	local finds = Read.find_counts()
 	if crusher == nil or not Objects.approach(crusher, CONST.CRUSHER.option) then
 		Game.fail("Couldn't use the Barronite Crusher")
 		S.skip["CRUSH"] = true
@@ -620,8 +626,8 @@ function Handler.crush()
 	local last_drop, last_anim = time(), time()
 	while true do
 		local now = time()
-		since = Handler.report_finds(since)
 		local left = Inventory.count(CONST.DEPOSIT) or deposits
+		Handler.report_finds(finds)
 		if left < deposits then
 			stats.crushed += deposits - left
 			deposits, last_drop = left, now

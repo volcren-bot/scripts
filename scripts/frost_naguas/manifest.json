@@ -50,5 +50,5 @@
 			}
 		]
 	},
-	"announcements": { "skills": ["Attack", "Strength", "Defence", "Ranged", "Magic", "Hitpoints"] }
+	"announcements": { "skills": ["Attack", "Strength", "Defence", "Ranged", "Magic", "Hitpoints"], "drops": [29892, 29889] }
 }

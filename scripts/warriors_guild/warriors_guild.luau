@@ -21,6 +21,7 @@ local Item = require("@volcren/item")
 local ItemData = require("@volcren/item_data")
 local Log = require("@volcren/log")
 local Login = require("@volcren/login")
+local Notify = require("@volcren/notify")
 local NpcHealth = require("@volcren/npc_health")
 local Npcs = require("@volcren/npcs")
 local Objects = require("@volcren/objects")
@@ -68,6 +69,7 @@ local CONST = {
 	POTION_COUNT = 2,
 	DEFENDERS = { "Bronze", "Iron", "Steel", "Black", "Mithril", "Adamant", "Rune", "Dragon" },
 	RUNE_TIER = 7,
+	ANNOUNCED = { 8850, 12954 },
 	MODES = {
 		Tokens = 0,
 		["Bronze defender"] = 1,
@@ -965,6 +967,23 @@ function Game.take_drop(item: GroundItem): boolean
 	return Game.take(item)
 end
 
+function Read.announced_counts(): { [number]: number }
+	local counts: { [number]: number } = {}
+	for _, id in ipairs(CONST.ANNOUNCED) do
+		counts[id] = Inventory.count(id) or 0
+	end
+	return counts
+end
+
+function Game.report_drops(before: { [number]: number })
+	for id, had in pairs(before) do
+		local gained = (Inventory.count(id) or 0) - had
+		if gained > 0 then
+			Notify.drop(id, gained, true)
+		end
+	end
+end
+
 function Game.loot(): (boolean, string?)
 	local first = snap.loot[1]
 	local taken, why = GroundItems.take_pile({ x = first.x, y = first.y })
@@ -1520,7 +1539,9 @@ Handler.states = {
 			return
 		end
 		Log.log(NAME, `Taking {item.name or item.id} x{item.quantity}`)
+		local before = Read.announced_counts()
 		if Game.take_drop(item) then
+			Game.report_drops(before)
 			Loop.succeeded()
 		elseif Read.tier_of(item.name) > 0 then
 			local key = Read.drop_key(item)

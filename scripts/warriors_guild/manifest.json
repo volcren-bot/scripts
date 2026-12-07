@@ -52,6 +52,10 @@
 			"Strength",
 			"Defence",
 			"Hitpoints"
+		],
+		"drops": [
+			8850,
+			12954
 		]
 	}
 }
