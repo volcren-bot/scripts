@@ -1,0 +1,16 @@
+{
+	"goals": [
+		{
+			"id": "approval",
+			"label": "Approval %"
+		}
+	],
+	"settings": {
+		"fields": [
+			{
+				"kind": "label",
+				"text": "Chops the teak trees on Etceteria until Miscellania's approval is 100%. Needs Royal Trouble, Woodcutting 35 and an axe."
+			}
+		]
+	}
+}
