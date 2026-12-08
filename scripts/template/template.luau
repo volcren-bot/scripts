@@ -124,7 +124,7 @@ end
 function Game.setup_antiban()
 	Biometrics.setup_player()
 	local MINUTE, SECOND = Antiban.MINUTE, Antiban.SECOND
-	Antiban.set_zoom_range(0, 30)
+	Antiban.set_zoom_range(0, 20)
 	Antiban.set_pitch_range(80, 100)
 
 	AntibanTasks.skills = { "Total" }
