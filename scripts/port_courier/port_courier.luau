@@ -136,6 +136,9 @@ local CONST = {
 	DISEMBARK_MS = 6000,
 	POLL_MS = 150,
 	REPORT = { counters_key = "" },
+	BAGS = { "port coin bag", "port reward bag", "courier reward bag" },
+	BANK_AT = 20,
+	KEEP = "Coins",
 }
 
 local XP: { [number]: number } = {
@@ -1148,8 +1151,19 @@ function Game.disembark(): boolean
 	return false
 end
 
+function Game.open_hold(): boolean
+	if CargoHold.open() then
+		return true
+	end
+	if not Sailing.is_under_way() then
+		return false
+	end
+	Log.log(NAME, "Missed the hold on the moving boat; stopping it first")
+	return Sailing.stop() and CargoHold.open()
+end
+
 function Game.withdraw(items: { [number]: boolean }): boolean?
-	if not Game.board_boat() or not CargoHold.open() then
+	if not Game.board_boat() or not Game.open_hold() then
 		return false
 	end
 	for item in pairs(items) do
@@ -1205,7 +1219,7 @@ function Game.check_hold(here: Port): boolean
 	if Read.carrying() and not Game.stow() then
 		return false
 	end
-	if not Game.board_boat() or not CargoHold.open() then
+	if not Game.board_boat() or not Game.open_hold() then
 		return false
 	end
 	local loose = Inventory.count_ex(CONST.REPAIR.KIT) or 0
@@ -1262,7 +1276,9 @@ function Game.repair()
 		return
 	end
 	S.repair_ordered = { at = time(), store = store }
-	SailingSidepanel.repair()
+	if SailingSidepanel.repair() and S.hold then
+		S.hold.kits = math.max(0, S.hold.kits - 1)
+	end
 end
 
 function Show.paint(ports: { Port })
@@ -1273,13 +1289,10 @@ function Show.paint(ports: { Port })
 		for i, corner in ipairs(corners) do
 			DebugDraw.line(corner, corners[i % #corners + 1], CONST.SHOW.AREA, 2)
 		end
-		DebugDraw.label({ x = (d.x1 + d.x2) / 2, y = d.y2 }, `{port.name} dock`, CONST.SHOW.AREA, true)
 		DebugDraw.outline({ port.plank }, CONST.SHOW.PLANK, 2)
-		DebugDraw.label(port.plank, "gangplank", CONST.SHOW.PLANK)
 		local wright = CONST.SHIPWRIGHTS[port.name]
 		if wright then
 			DebugDraw.outline({ wright }, CONST.SHOW.SHIPWRIGHT, 2)
-			DebugDraw.label(wright, "shipwright", CONST.SHOW.SHIPWRIGHT)
 		end
 	end
 end
@@ -1314,8 +1327,7 @@ function Game.underway()
 	if hp and max and max > 0 and hp < S.voyage_hp and hp < max * CONST.ESCAPE_BELOW then
 		Log.log(NAME, `The player is losing hitpoints at sea ({hp}/{max}); escaping the boat`)
 		Sailing.escape()
-		S.blocked = "escaped the boat with low hitpoints"
-		S.finished = true
+		S.capsized = true
 		return
 	end
 	Game.repair()
@@ -1413,6 +1425,17 @@ function Game.take_coins(amount: number): boolean
 	end
 	Bankmain.close()
 	return took
+end
+
+function Game.walk_to_boat(port: Port): boolean
+	Log.log(NAME, `The boat is moored at {port.name}; walking there`)
+	local ok, walked = pcall(Walker.walk, port.plank, nil)
+	if ok and walked then
+		return true
+	end
+	Log.log(NAME, `Couldn't walk to {port.name}: {walked}`)
+	S.capsized = true
+	return false
 end
 
 function Game.recover(): boolean
@@ -1765,6 +1788,58 @@ function Game.take_tasks(here: Port): boolean
 	return true
 end
 
+function Read.bag_slot(): number?
+	for _, s in ipairs(Inventory.items() or {}) do
+		local name = s.name and string.lower(s.name)
+		for _, bag in ipairs(CONST.BAGS) do
+			if name and string.find(name, bag, 1, true) then
+				return s.slot
+			end
+		end
+	end
+	return nil
+end
+
+function Game.open_bag(slot: number): boolean
+	local before = Inventory.count_used() or 0
+	local name = (Inventory.item(slot) or { name = "reward bag" }).name
+	if
+		not Inventory.interact_slot(slot, nil)
+		or not Game.wait(function(): boolean
+			local s = Inventory.item(slot)
+			return s == nil or s.name ~= name or (Inventory.count_used() or 0) ~= before
+		end)
+	then
+		Log.log(NAME, `Couldn't open the {name}`)
+		return false
+	end
+	Log.log(NAME, `Opened the {name}`)
+	return true
+end
+
+function Game.bank(port: Port): boolean
+	if not Game.disembark() then
+		return false
+	end
+	Log.log(NAME, `{Inventory.count_used()} inventory slots used; banking everything but coins`)
+	if not Bankmain.open() then
+		Log.log(NAME, "Couldn't open a bank")
+		return false
+	end
+	local deposited = Bankmain.deposit_different(CONST.KEEP)
+	Bankmain.close()
+	if not deposited then
+		Log.log(NAME, "Couldn't deposit the inventory")
+		return false
+	end
+	local ok, walked = pcall(Walker.walk, port.plank, nil)
+	if not (ok and walked) then
+		Log.log(NAME, `Couldn't walk back to the {port.name} gangplank`)
+		return false
+	end
+	return true
+end
+
 function Game.repair_before_sailing()
 	local hp, max = SailingSidepanel.hp()
 	if hp == nil or max == nil or max <= 0 or hp >= max * CONST.REPAIR.SAIL_ABOVE then
@@ -1834,6 +1909,18 @@ function Game.step(): boolean
 	if here and S.visit ~= here.row then
 		S.visit, S.visit_checked = here.row, false
 	end
+	if not S.capsized and not Sailing.is_aboard() then
+		local moored = Read.boat_port()
+		local at = Read.where()
+		if Read.capsized() or moored == nil then
+			Log.log(NAME, "The boat is lost; recovering it")
+			S.capsized = true
+		elseif
+			at and math.max(math.abs(moored.plank.x - at.x), math.abs(moored.plank.y - at.y)) > CONST.START_RANGE
+		then
+			return Game.walk_to_boat(moored)
+		end
+	end
 	if S.capsized then
 		return Game.recover()
 	end
@@ -1846,9 +1933,6 @@ function Game.step(): boolean
 	end
 	if Sailing.is_aboard() then
 		Game.repair()
-		if S.hold and SailingSidepanel.repair_hp() <= 0 then
-			S.hold.kits = 0
-		end
 	end
 	local kits = Game.kits_to_buy(jobs)
 	if here and kits > 0 and not S.no_kits_for_sale and not S.no_shipwright[here.row] and not Read.carrying() then
@@ -1866,6 +1950,13 @@ function Game.step(): boolean
 			end
 		end
 		return Game.stow()
+	end
+	local bag = Read.bag_slot()
+	if bag then
+		return Game.open_bag(bag)
+	end
+	if here and (Inventory.count_used() or 0) >= CONST.BANK_AT then
+		return Game.bank(here)
 	end
 	if here then
 		local drop: { [number]: boolean } = {}
