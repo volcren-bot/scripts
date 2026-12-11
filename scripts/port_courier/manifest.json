@@ -1,0 +1,184 @@
+{
+	"goals": [
+		{
+			"id": "tasks",
+			"label": "Tasks"
+		}
+	],
+	"settings": {
+		"fields": [
+			{
+				"id": "max_tasks",
+				"kind": "number",
+				"label": "Max tasks (0 is unlimited)",
+				"stacked": true,
+				"default": 0,
+				"min": 0,
+				"max": 100000,
+				"integer": true
+			},
+			{
+				"id": "ports",
+				"kind": "list",
+				"label": "Ports to visit (untick ones your quests don't open)",
+				"items": [
+					{
+						"id": "port_sarim",
+						"label": "Port Sarim",
+						"default": true
+					},
+					{
+						"id": "the_pandemonium",
+						"label": "The Pandemonium",
+						"default": true
+					},
+					{
+						"id": "land_s_end",
+						"label": "Land's End",
+						"default": true
+					},
+					{
+						"id": "musa_point",
+						"label": "Musa Point",
+						"default": true
+					},
+					{
+						"id": "hosidius",
+						"label": "Hosidius",
+						"default": true
+					},
+					{
+						"id": "catherby",
+						"label": "Catherby",
+						"default": true
+					},
+					{
+						"id": "port_piscarilius",
+						"label": "Port Piscarilius",
+						"default": true
+					},
+					{
+						"id": "brimhaven",
+						"label": "Brimhaven",
+						"default": true
+					},
+					{
+						"id": "ardougne",
+						"label": "Ardougne",
+						"default": true
+					},
+					{
+						"id": "port_khazard",
+						"label": "Port Khazard",
+						"default": true
+					},
+					{
+						"id": "entrana",
+						"label": "Entrana",
+						"default": true
+					},
+					{
+						"id": "civitas_illa_fortis",
+						"label": "Civitas illa Fortis",
+						"default": true
+					},
+					{
+						"id": "corsair_cove",
+						"label": "Corsair Cove",
+						"default": true
+					},
+					{
+						"id": "cairn_isle",
+						"label": "Cairn Isle",
+						"default": true
+					},
+					{
+						"id": "sunset_coast",
+						"label": "Sunset Coast",
+						"default": true
+					},
+					{
+						"id": "the_summer_shore",
+						"label": "The Summer Shore",
+						"default": true
+					},
+					{
+						"id": "aldarin",
+						"label": "Aldarin",
+						"default": true
+					},
+					{
+						"id": "ruins_of_unkah",
+						"label": "Ruins of Unkah",
+						"default": true
+					},
+					{
+						"id": "void_knights_outpost",
+						"label": "Void Knights' Outpost",
+						"default": true
+					},
+					{
+						"id": "port_roberts",
+						"label": "Port Roberts",
+						"default": true
+					},
+					{
+						"id": "red_rock",
+						"label": "Red Rock",
+						"default": true
+					},
+					{
+						"id": "rellekka",
+						"label": "Rellekka",
+						"default": true
+					},
+					{
+						"id": "etceteria",
+						"label": "Etceteria",
+						"default": true
+					},
+					{
+						"id": "port_tyras",
+						"label": "Port Tyras",
+						"default": true
+					},
+					{
+						"id": "deepfin_point",
+						"label": "Deepfin Point",
+						"default": true
+					},
+					{
+						"id": "jatizso",
+						"label": "Jatizso",
+						"default": true
+					},
+					{
+						"id": "neitiznot",
+						"label": "Neitiznot",
+						"default": true
+					},
+					{
+						"id": "prifddinas",
+						"label": "Prifddinas",
+						"default": true
+					},
+					{
+						"id": "piscatoris",
+						"label": "Piscatoris",
+						"default": true
+					},
+					{
+						"id": "lunar_isle",
+						"label": "Lunar Isle",
+						"default": true
+					}
+				]
+			}
+		]
+	},
+	"announcements": {
+		"skills": [
+			"Sailing"
+		]
+	}
+}
