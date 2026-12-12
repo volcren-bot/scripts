@@ -1,0 +1,2550 @@
+{
+	"goals": [
+		{
+			"id": "salvage",
+			"label": "Salvage sorted"
+		}
+	],
+	"settings": {
+		"fields": [
+			{
+				"id": "wreck",
+				"kind": "choice",
+				"label": "Shipwreck:",
+				"options": [
+					"Small (15)",
+					"Fisherman's (26)",
+					"Barracuda (35)",
+					"Large (53)",
+					"Pirate (64)",
+					"Mercenary (73)",
+					"Fremennik (80)",
+					"Merchant (87)"
+				],
+				"default": "Large (53)"
+			},
+			{
+				"kind": "label",
+				"text": "Loot",
+				"heading": 2
+			},
+			{
+				"id": "loot_small",
+				"kind": "grid",
+				"label": "Small salvage loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "alch",
+						"label": "Alch"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					},
+					{
+						"id": "use",
+						"label": "Use"
+					}
+				],
+				"items": [
+					{
+						"id": "Boat bottle (empty)",
+						"label": "Boat bottle (empty)",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Sailors' amulet (inert)",
+						"label": "Sailors' amulet (inert)",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Rusty locket",
+						"label": "Rusty locket",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Bronze bar",
+						"label": "Bronze bar",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Bronze nails",
+						"label": "Bronze nails",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Logs",
+						"label": "Logs",
+						"columns": [
+							"bank",
+							"alch",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the log basket"
+					},
+					{
+						"id": "Iron nails",
+						"label": "Iron nails",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Plank",
+						"label": "Plank",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Oak logs",
+						"label": "Oak logs",
+						"columns": [
+							"bank",
+							"alch",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the log basket"
+					},
+					{
+						"id": "Sawmill coupon (wood plank)",
+						"label": "Sawmill coupon (wood plank)",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Iron bar",
+						"label": "Iron bar",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Oak plank",
+						"label": "Oak plank",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Sawmill coupon (oak plank)",
+						"label": "Sawmill coupon (oak plank)",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Steel bar",
+						"label": "Steel bar",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Air rune",
+						"label": "Air rune",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Water rune",
+						"label": "Water rune",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Bronze cannonball",
+						"label": "Bronze cannonball",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: store in the cargo hold"
+					},
+					{
+						"id": "Iron cannonball",
+						"label": "Iron cannonball",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: store in the cargo hold"
+					},
+					{
+						"id": "Steel arrow",
+						"label": "Steel arrow",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Bones",
+						"label": "Bones",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Clue scroll (beginner)",
+						"label": "Clue scroll (beginner)",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Soup",
+						"label": "Soup",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					}
+				],
+				"default": "bank",
+				"note": "Stackables can't be alched. Use opens caskets, fills the log basket or seed box, stores cannonballs in the cargo hold and charges a ring of suffering; without one it banks.",
+				"visible_when": {
+					"id": "wreck",
+					"equals": "Small (15)"
+				}
+			},
+			{
+				"id": "loot_fisherman",
+				"kind": "grid",
+				"label": "Fisherman's salvage loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "alch",
+						"label": "Alch"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					},
+					{
+						"id": "use",
+						"label": "Use"
+					}
+				],
+				"items": [
+					{
+						"id": "Clue scroll (easy)",
+						"label": "Clue scroll (easy)",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Boat bottle (empty)",
+						"label": "Boat bottle (empty)",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Sailors' amulet (inert)",
+						"label": "Sailors' amulet (inert)",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Mouldy block",
+						"label": "Mouldy block",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Oak logs",
+						"label": "Oak logs",
+						"columns": [
+							"bank",
+							"alch",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the log basket"
+					},
+					{
+						"id": "Oak plank",
+						"label": "Oak plank",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Sawmill coupon (oak plank)",
+						"label": "Sawmill coupon (oak plank)",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Logs",
+						"label": "Logs",
+						"columns": [
+							"bank",
+							"alch",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the log basket"
+					},
+					{
+						"id": "Iron bar",
+						"label": "Iron bar",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Iron nails",
+						"label": "Iron nails",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Steel nails",
+						"label": "Steel nails",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Plank",
+						"label": "Plank",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Steel bar",
+						"label": "Steel bar",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Feather",
+						"label": "Feather",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Fishing bait",
+						"label": "Fishing bait",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Raw lobster",
+						"label": "Raw lobster",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Raw mackerel",
+						"label": "Raw mackerel",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Raw swordfish",
+						"label": "Raw swordfish",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Fishing rod",
+						"label": "Fishing rod",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Harpoon",
+						"label": "Harpoon",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Lobster pot",
+						"label": "Lobster pot",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Seaweed",
+						"label": "Seaweed",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Bronze cannonball",
+						"label": "Bronze cannonball",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: store in the cargo hold"
+					},
+					{
+						"id": "Iron cannonball",
+						"label": "Iron cannonball",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: store in the cargo hold"
+					},
+					{
+						"id": "Soup",
+						"label": "Soup",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					}
+				],
+				"default": "bank",
+				"note": "Stackables can't be alched. Use opens caskets, fills the log basket or seed box, stores cannonballs in the cargo hold and charges a ring of suffering; without one it banks.",
+				"visible_when": {
+					"id": "wreck",
+					"equals": "Fisherman's (26)"
+				}
+			},
+			{
+				"id": "loot_barracuda",
+				"kind": "grid",
+				"label": "Barracuda salvage loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "alch",
+						"label": "Alch"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					},
+					{
+						"id": "use",
+						"label": "Use"
+					}
+				],
+				"items": [
+					{
+						"id": "Boat bottle (empty)",
+						"label": "Boat bottle (empty)",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Dull knife",
+						"label": "Dull knife",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Sailors' amulet (inert)",
+						"label": "Sailors' amulet (inert)",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Flax seed",
+						"label": "Flax seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Hemp seed",
+						"label": "Hemp seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Swamp paste",
+						"label": "Swamp paste",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Oak logs",
+						"label": "Oak logs",
+						"columns": [
+							"bank",
+							"alch",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the log basket"
+					},
+					{
+						"id": "Teak logs",
+						"label": "Teak logs",
+						"columns": [
+							"bank",
+							"alch",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the log basket"
+					},
+					{
+						"id": "Steel nails",
+						"label": "Steel nails",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Teak repair kit",
+						"label": "Teak repair kit",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Rope",
+						"label": "Rope",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Oak plank",
+						"label": "Oak plank",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Copper ore",
+						"label": "Copper ore",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Teak plank",
+						"label": "Teak plank",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Lead ore",
+						"label": "Lead ore",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Raw swordfish",
+						"label": "Raw swordfish",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Raw shark",
+						"label": "Raw shark",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Raw marlin",
+						"label": "Raw marlin",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Rum",
+						"label": "Rum",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Banana",
+						"label": "Banana",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Steel cannonball",
+						"label": "Steel cannonball",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: store in the cargo hold"
+					},
+					{
+						"id": "Clue scroll (medium)",
+						"label": "Clue scroll (medium)",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Soup",
+						"label": "Soup",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					}
+				],
+				"default": "bank",
+				"note": "Stackables can't be alched. Use opens caskets, fills the log basket or seed box, stores cannonballs in the cargo hold and charges a ring of suffering; without one it banks.",
+				"visible_when": {
+					"id": "wreck",
+					"equals": "Barracuda (35)"
+				}
+			},
+			{
+				"id": "loot_large",
+				"kind": "grid",
+				"label": "Large salvage loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "alch",
+						"label": "Alch"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					},
+					{
+						"id": "use",
+						"label": "Use"
+					}
+				],
+				"items": [
+					{
+						"id": "Sailors' amulet (inert)",
+						"label": "Sailors' amulet (inert)",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Facility bottle (empty)",
+						"label": "Facility bottle (empty)",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Broken compass",
+						"label": "Broken compass",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Steel nails",
+						"label": "Steel nails",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Teak logs",
+						"label": "Teak logs",
+						"columns": [
+							"bank",
+							"alch",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the log basket"
+					},
+					{
+						"id": "Oak plank",
+						"label": "Oak plank",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Mithril nails",
+						"label": "Mithril nails",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Elkhorn frag",
+						"label": "Elkhorn frag",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Hemp seed",
+						"label": "Hemp seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Cotton seed",
+						"label": "Cotton seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Pillar frag",
+						"label": "Pillar frag",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Camphor seed",
+						"label": "Camphor seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Gold ring",
+						"label": "Gold ring",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Sapphire ring",
+						"label": "Sapphire ring",
+						"columns": [
+							"bank",
+							"alch",
+							"drop",
+							"use"
+						],
+						"default": "alch",
+						"detail": "Use: recoil into a worn or carried ring of suffering"
+					},
+					{
+						"id": "Emerald ring",
+						"label": "Emerald ring",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Diamond ring",
+						"label": "Diamond ring",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Oyster pearl",
+						"label": "Oyster pearl",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Oyster pearls",
+						"label": "Oyster pearls",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Casket",
+						"label": "Casket",
+						"columns": [
+							"bank",
+							"alch",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: open"
+					},
+					{
+						"id": "Giant seaweed",
+						"label": "Giant seaweed",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Mithril cannonball",
+						"label": "Mithril cannonball",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: store in the cargo hold"
+					},
+					{
+						"id": "Adamant cannonball",
+						"label": "Adamant cannonball",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: store in the cargo hold"
+					},
+					{
+						"id": "Soup",
+						"label": "Soup",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					}
+				],
+				"default": "bank",
+				"note": "Stackables can't be alched. Use opens caskets, fills the log basket or seed box, stores cannonballs in the cargo hold and charges a ring of suffering; without one it banks.",
+				"visible_when": {
+					"id": "wreck",
+					"equals": "Large (53)"
+				}
+			},
+			{
+				"id": "loot_pirate",
+				"kind": "grid",
+				"label": "Pirate salvage loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "alch",
+						"label": "Alch"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					},
+					{
+						"id": "use",
+						"label": "Use"
+					}
+				],
+				"items": [
+					{
+						"id": "Sailors' amulet (inert)",
+						"label": "Sailors' amulet (inert)",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Rusty coin",
+						"label": "Rusty coin",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Dragon cannonball",
+						"label": "Dragon cannonball",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: store in the cargo hold"
+					},
+					{
+						"id": "Facility bottle (empty)",
+						"label": "Facility bottle (empty)",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Rum",
+						"label": "Rum",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Mithril cannonball",
+						"label": "Mithril cannonball",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: store in the cargo hold"
+					},
+					{
+						"id": "Adamant cannonball",
+						"label": "Adamant cannonball",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: store in the cargo hold"
+					},
+					{
+						"id": "Mahogany repair kit",
+						"label": "Mahogany repair kit",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Rune cannonball",
+						"label": "Rune cannonball",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: store in the cargo hold"
+					},
+					{
+						"id": "Mithril scimitar",
+						"label": "Mithril scimitar",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Rune scimitar",
+						"label": "Rune scimitar",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Oyster pearls",
+						"label": "Oyster pearls",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Gold ring",
+						"label": "Gold ring",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Sapphire ring",
+						"label": "Sapphire ring",
+						"columns": [
+							"bank",
+							"alch",
+							"drop",
+							"use"
+						],
+						"default": "alch",
+						"detail": "Use: recoil into a worn or carried ring of suffering"
+					},
+					{
+						"id": "Emerald bracelet",
+						"label": "Emerald bracelet",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Ruby bracelet",
+						"label": "Ruby bracelet",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Emerald ring",
+						"label": "Emerald ring",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Casket",
+						"label": "Casket",
+						"columns": [
+							"bank",
+							"alch",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: open"
+					},
+					{
+						"id": "Diamond bracelet",
+						"label": "Diamond bracelet",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Diamond ring",
+						"label": "Diamond ring",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Soup",
+						"label": "Soup",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					}
+				],
+				"default": "bank",
+				"note": "Stackables can't be alched. Use opens caskets, fills the log basket or seed box, stores cannonballs in the cargo hold and charges a ring of suffering; without one it banks.",
+				"visible_when": {
+					"id": "wreck",
+					"equals": "Pirate (64)"
+				}
+			},
+			{
+				"id": "loot_mercenary",
+				"kind": "grid",
+				"label": "Mercenary salvage loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "alch",
+						"label": "Alch"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					},
+					{
+						"id": "use",
+						"label": "Use"
+					}
+				],
+				"items": [
+					{
+						"id": "Sailors' amulet (inert)",
+						"label": "Sailors' amulet (inert)",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Clue scroll (hard)",
+						"label": "Clue scroll (hard)",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Facility bottle (empty)",
+						"label": "Facility bottle (empty)",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Broken sextant",
+						"label": "Broken sextant",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Dragon cannonball",
+						"label": "Dragon cannonball",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: store in the cargo hold"
+					},
+					{
+						"id": "Salvor's paint",
+						"label": "Salvor's paint",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Mithril longsword",
+						"label": "Mithril longsword",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Adamant longsword",
+						"label": "Adamant longsword",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Adamant 2h sword",
+						"label": "Adamant 2h sword",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Green d'hide body",
+						"label": "Green d'hide body",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Rune longsword",
+						"label": "Rune longsword",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Adamant arrowtips",
+						"label": "Adamant arrowtips",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Mithril dart tip",
+						"label": "Mithril dart tip",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Adamant dart tip",
+						"label": "Adamant dart tip",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Adamant arrow",
+						"label": "Adamant arrow",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Adamant bolts(unf)",
+						"label": "Adamant bolts(unf)",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Rune arrow",
+						"label": "Rune arrow",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Adamant cannonball",
+						"label": "Adamant cannonball",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: store in the cargo hold"
+					},
+					{
+						"id": "Rune cannonball",
+						"label": "Rune cannonball",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: store in the cargo hold"
+					},
+					{
+						"id": "Umbral frag",
+						"label": "Umbral frag",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Camphor seed",
+						"label": "Camphor seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Ironwood seed",
+						"label": "Ironwood seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Mahogany logs",
+						"label": "Mahogany logs",
+						"columns": [
+							"bank",
+							"alch",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the log basket"
+					},
+					{
+						"id": "Camphor logs",
+						"label": "Camphor logs",
+						"columns": [
+							"bank",
+							"alch",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the log basket"
+					},
+					{
+						"id": "Ironwood logs",
+						"label": "Ironwood logs",
+						"columns": [
+							"bank",
+							"alch",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the log basket"
+					},
+					{
+						"id": "Amulet of power",
+						"label": "Amulet of power",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Adamantite nails",
+						"label": "Adamantite nails",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Soup",
+						"label": "Soup",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					}
+				],
+				"default": "bank",
+				"note": "Stackables can't be alched. Use opens caskets, fills the log basket or seed box, stores cannonballs in the cargo hold and charges a ring of suffering; without one it banks.",
+				"visible_when": {
+					"id": "wreck",
+					"equals": "Mercenary (73)"
+				}
+			},
+			{
+				"id": "loot_fremennik",
+				"kind": "grid",
+				"label": "Fremennik salvage loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "alch",
+						"label": "Alch"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					},
+					{
+						"id": "use",
+						"label": "Use"
+					}
+				],
+				"items": [
+					{
+						"id": "Sailors' amulet (inert)",
+						"label": "Sailors' amulet (inert)",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Facility bottle (empty)",
+						"label": "Facility bottle (empty)",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Smashed mirror",
+						"label": "Smashed mirror",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Raw salmon",
+						"label": "Raw salmon",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Raw tuna",
+						"label": "Raw tuna",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Raw lobster",
+						"label": "Raw lobster",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Raw monkfish",
+						"label": "Raw monkfish",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Archer helm",
+						"label": "Archer helm",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Berserker helm",
+						"label": "Berserker helm",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Farseer helm",
+						"label": "Farseer helm",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Warrior helm",
+						"label": "Warrior helm",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Fremennik helm",
+						"label": "Fremennik helm",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Mithril ore",
+						"label": "Mithril ore",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Arctic pine logs",
+						"label": "Arctic pine logs",
+						"columns": [
+							"bank",
+							"alch",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the log basket"
+					},
+					{
+						"id": "Adamantite nails",
+						"label": "Adamantite nails",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Rune nails",
+						"label": "Rune nails",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Mahogany plank",
+						"label": "Mahogany plank",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Ironwood logs",
+						"label": "Ironwood logs",
+						"columns": [
+							"bank",
+							"alch",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the log basket"
+					},
+					{
+						"id": "Rosewood logs",
+						"label": "Rosewood logs",
+						"columns": [
+							"bank",
+							"alch",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the log basket"
+					},
+					{
+						"id": "Cotton seed",
+						"label": "Cotton seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Umbral frag",
+						"label": "Umbral frag",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Ironwood seed",
+						"label": "Ironwood seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Rosewood seed",
+						"label": "Rosewood seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Astral rune",
+						"label": "Astral rune",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Ensouled troll head",
+						"label": "Ensouled troll head",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Rune cannonball",
+						"label": "Rune cannonball",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: store in the cargo hold"
+					},
+					{
+						"id": "Soup",
+						"label": "Soup",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					}
+				],
+				"default": "bank",
+				"note": "Stackables can't be alched. Use opens caskets, fills the log basket or seed box, stores cannonballs in the cargo hold and charges a ring of suffering; without one it banks.",
+				"visible_when": {
+					"id": "wreck",
+					"equals": "Fremennik (80)"
+				}
+			},
+			{
+				"id": "loot_merchant",
+				"kind": "grid",
+				"label": "Merchant salvage loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "alch",
+						"label": "Alch"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					},
+					{
+						"id": "use",
+						"label": "Use"
+					}
+				],
+				"items": [
+					{
+						"id": "Sailors' amulet (inert)",
+						"label": "Sailors' amulet (inert)",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Facility bottle (empty)",
+						"label": "Facility bottle (empty)",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Dragon nails",
+						"label": "Dragon nails",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Mouldy doll",
+						"label": "Mouldy doll",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Dragon cannon barrel",
+						"label": "Dragon cannon barrel",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Rune cannonball",
+						"label": "Rune cannonball",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: store in the cargo hold"
+					},
+					{
+						"id": "Fish offcuts",
+						"label": "Fish offcuts",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Ironwood repair kit",
+						"label": "Ironwood repair kit",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Dragon cannonball",
+						"label": "Dragon cannonball",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: store in the cargo hold"
+					},
+					{
+						"id": "Toadflax seed",
+						"label": "Toadflax seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Irit seed",
+						"label": "Irit seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Belladonna seed",
+						"label": "Belladonna seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Poison ivy seed",
+						"label": "Poison ivy seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Avantoe seed",
+						"label": "Avantoe seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Cactus seed",
+						"label": "Cactus seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Potato cactus seed",
+						"label": "Potato cactus seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Kwuarm seed",
+						"label": "Kwuarm seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Snapdragon seed",
+						"label": "Snapdragon seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Cadantine seed",
+						"label": "Cadantine seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Lantadyme seed",
+						"label": "Lantadyme seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Snape grass seed",
+						"label": "Snape grass seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Dwarf weed seed",
+						"label": "Dwarf weed seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Torstol seed",
+						"label": "Torstol seed",
+						"columns": [
+							"bank",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: put in the seed box"
+					},
+					{
+						"id": "Grimy avantoe",
+						"label": "Grimy avantoe",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Grimy ranarr weed",
+						"label": "Grimy ranarr weed",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Grimy snapdragon",
+						"label": "Grimy snapdragon",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Grimy torstol",
+						"label": "Grimy torstol",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Grimy kwuarm",
+						"label": "Grimy kwuarm",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Grimy dwarf weed",
+						"label": "Grimy dwarf weed",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Grimy cadantine",
+						"label": "Grimy cadantine",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Grimy lantadyme",
+						"label": "Grimy lantadyme",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Uncut opal",
+						"label": "Uncut opal",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Uncut jade",
+						"label": "Uncut jade",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Uncut red topaz",
+						"label": "Uncut red topaz",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Silver ore",
+						"label": "Silver ore",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Silver bar",
+						"label": "Silver bar",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Tiara",
+						"label": "Tiara",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Jug of wine",
+						"label": "Jug of wine",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Spice",
+						"label": "Spice",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Grey wolf fur",
+						"label": "Grey wolf fur",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Silk",
+						"label": "Silk",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Platinum token",
+						"label": "Platinum token",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Uncut sapphire",
+						"label": "Uncut sapphire",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Uncut emerald",
+						"label": "Uncut emerald",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Uncut ruby",
+						"label": "Uncut ruby",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Nature talisman",
+						"label": "Nature talisman",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Uncut diamond",
+						"label": "Uncut diamond",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Rune javelin",
+						"label": "Rune javelin",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Loop half of key",
+						"label": "Loop half of key",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Tooth half of key",
+						"label": "Tooth half of key",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Rune spear",
+						"label": "Rune spear",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					},
+					{
+						"id": "Shield left half",
+						"label": "Shield left half",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Dragon spear",
+						"label": "Dragon spear",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "alch"
+					}
+				],
+				"default": "bank",
+				"note": "Stackables can't be alched. Use opens caskets, fills the log basket or seed box, stores cannonballs in the cargo hold and charges a ring of suffering; without one it banks.",
+				"visible_when": {
+					"id": "wreck",
+					"equals": "Merchant (87)"
+				}
+			}
+		]
+	},
+	"announcements": {
+		"skills": [
+			"Sailing"
+		]
+	}
+}

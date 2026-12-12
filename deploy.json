@@ -23,9 +23,9 @@
     "id": "f0e472ac-b20f-45eb-ac84-69e19d03dfc2",
     "entry": "glassblower.luau"
   },
-  "port_courier": {
-    "id": "0acb426a-17c1-46d5-a958-26c0af4502b4",
-    "entry": "port_courier.luau"
+  "shipwreck_salvager": {
+    "id": "f8c8a65e-dd12-4385-b2c9-c02b8dc1ee4e",
+    "entry": "shipwreck_salvager.luau"
   },
   "smelter": {
     "id": "f6450eb3-f942-4654-9bfa-3430f6b28615",
