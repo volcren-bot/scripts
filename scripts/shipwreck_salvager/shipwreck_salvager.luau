@@ -8,6 +8,7 @@ type Tile = Host.Tile
 type Loc = Host.Loc
 type Boat = Host.Boat
 type Corners = Host.Corners
+type Npc = Host.Npc
 
 local Antiban = require("@volcren/antiban")
 local AntibanTasks = require("@volcren/antiban_tasks")
@@ -24,6 +25,8 @@ local Inventory = require("@volcren/inventory")
 local Log = require("@volcren/log")
 local Login = require("@volcren/login")
 local Magic = require("@volcren/magic")
+local Make = require("@volcren/make")
+local Npcs = require("@volcren/npcs")
 local Objects = require("@volcren/objects")
 local Player = require("@volcren/player")
 local Random = require("@volcren/random")
@@ -40,7 +43,9 @@ local Wornitems = require("@volcren/wornitems")
 
 local NAME = "Shipwreck Salvager"
 
-type Action = "keep" | "alch" | "drop" | "open" | "basket" | "seed_box" | "hold" | "recoil"
+type Action = "keep" | "alch" | "drop" | "open" | "basket" | "seed_box" | "hold" | "recoil" | "chisel"
+
+type BoltGem = { uncut: string, cut: string, crafting: number, fletching: number }
 
 type Container = { name: string, what: string, ids: { number | string } }
 
@@ -85,6 +90,7 @@ local CONST = {
 		alch = "alch",
 		open = "open",
 		recoil = "recoil",
+		chisel = "craft",
 	} :: { [string]: string },
 	CLASS_LEAN = 3,
 	TURN_TILES = 1,
@@ -117,6 +123,17 @@ local CONST = {
 	CASKET = "Casket",
 	CANNONBALL = "cannonball",
 	SAPPHIRE_RING = "Sapphire ring",
+	REPAIR_KIT = " repair kit",
+	CHISEL = 1755,
+	CHISEL_START_MS = 3000,
+	CHISEL_STALL_MS = 3600,
+	CHISEL_TIMEOUT_MS = 60000,
+	BOLT_GEMS = {
+		{ uncut = "Uncut ruby", cut = "Ruby", crafting = 34, fletching = 63 },
+		{ uncut = "Uncut diamond", cut = "Diamond", crafting = 43, fletching = 65 },
+	} :: { BoltGem },
+	BANK_CARGO = "Bank-cargo",
+	BANK_CARGO_MS = 15000,
 	CONTAINERS = {
 		basket = { name = "log basket", what = "logs", ids = { 28140, 28142 } },
 		seed_box = { name = "seed box", what = "seeds", ids = { 13639, 24482 } },
@@ -126,6 +143,8 @@ local CONST = {
 		SORTED = "You sort through the",
 		DISEMBARK_ANYWAY = "Disembark anyway.",
 		CAPSIZED = "You cannot board your boat as it has capsized",
+		YES = "Yes.",
+		CARGO_BANKED = "is now in your bank",
 	},
 	SLOOP_HOOK_ROWS = 2,
 	HOOK_STOPPED_MS = 3000,
@@ -248,6 +267,7 @@ local PORTS: { Port } = {
 local CONFIG = {
 	wreck = "large",
 	loot = {} :: { [string]: { [string]: string } },
+	casket_loot = {} :: { [string]: string },
 	timeouts = { idle_minutes = 15, max_failures = 6 },
 }
 
@@ -453,9 +473,13 @@ function Read.action(id: number, name: string?): Action?
 	if item == CONST.RECOIL_RING then
 		return if Read.suffering_slot() == nil and not Read.suffering_worn() then "keep" else "recoil"
 	end
-	local column = (CONFIG.loot[SPOT.kind.key] or {})[item]
+	local gem = Read.bolt_gem(item)
+	if gem then
+		return if Read.can_chisel(gem, item) then "chisel" else "keep"
+	end
+	local column = Read.column(item)
 	if column == "alch" then
-		return "alch"
+		return if Magic.can_cast(CONST.HIGH_ALCH) then "alch" else "keep"
 	elseif column == "drop" then
 		return "drop"
 	elseif column == "use" then
@@ -463,14 +487,61 @@ function Read.action(id: number, name: string?): Action?
 			return "open"
 		elseif item == CONST.SAPPHIRE_RING then
 			return if Read.can_recoil() then "recoil" else "alch"
-		elseif string.sub(item, -5) == " seed" then
+		elseif string.sub(item, -5) == " seed" or string.sub(item, -5) == " frag" then
 			return "seed_box"
-		elseif string.find(item, CONST.CANNONBALL, 1, true) then
+		elseif string.find(item, CONST.CANNONBALL, 1, true) or Read.is_kit(item) then
 			return if S.refused[id] then "keep" else "hold"
 		end
 		return "basket"
 	end
 	return "keep"
+end
+
+function Read.column(item: string): string?
+	return (CONFIG.loot[SPOT.kind.key] or {})[item] or CONFIG.casket_loot[item]
+end
+
+function Read.is_kit(item: string): boolean
+	return string.sub(item, -#CONST.REPAIR_KIT) == CONST.REPAIR_KIT
+end
+
+function Read.bolt_gem(item: string): BoltGem?
+	for _, gem in ipairs(CONST.BOLT_GEMS) do
+		if (item == gem.uncut or item == gem.cut) and Read.column(gem.uncut) == "use" then
+			return gem
+		end
+	end
+	return nil
+end
+
+function Read.can_chisel(gem: BoltGem, item: string): boolean
+	if Inventory.index_of(CONST.CHISEL) == nil or (Stats.level("Fletching") or 0) < gem.fletching then
+		return false
+	end
+	return item == gem.cut or (Stats.level("Crafting") or 0) >= gem.crafting
+end
+
+function Read.hold_kits(): number
+	local count = 0
+	for id, amount in pairs(S.hold) do
+		local name = Host.item_name(id) or ""
+		if Read.is_kit(name) and Read.column(name) == "use" then
+			count += amount
+		end
+	end
+	return count
+end
+
+function Read.cargo_crewmate(): Npc?
+	local at = Read.where() or PORT.plank
+	local best: Npc?, nearest = nil, math.huge
+	for _, npc in ipairs(Npcs.find() or {}) do
+		local away = Read.distance(at, npc)
+		if away < nearest and table.find(Npcs.options(npc.id) or {}, CONST.BANK_CARGO) then
+			best, nearest = npc, away
+		end
+	end
+	return best
 end
 
 function Read.suffering_worn(): boolean
@@ -1213,6 +1284,35 @@ function Game.fill(kind: string, id: number): boolean
 	return true
 end
 
+function Game.chisel(slot: number, id: number): boolean
+	local name = Host.item_name(id) or tostring(id)
+	local chisel = Inventory.index_of(CONST.CHISEL)
+	local before = Inventory.count(id) or 0
+	if chisel == nil or not Inventory.combine_slots(chisel, slot) then
+		return Game.fail(`Couldn't use the chisel on the {name}`)
+	end
+	local started = Game.wait(function(): boolean
+		return Make.is_open() or (Inventory.count(id) or 0) < before
+	end, CONST.CHISEL_START_MS)
+	if Make.is_open() then
+		local options = Make.options() or {}
+		if #options == 0 or not Make.make(options[1].name, "All") then
+			return Game.fail(`Couldn't pick the {name} in the make menu`)
+		end
+	elseif not started then
+		return Game.fail(`Chiselling the {name} didn't start`)
+	end
+	local left, changed = Inventory.count(id) or 0, time()
+	Game.wait(function(): boolean
+		local now = Inventory.count(id) or 0
+		if now ~= left then
+			left, changed = now, time()
+		end
+		return now == 0 or time() - changed > CONST.CHISEL_STALL_MS
+	end, CONST.CHISEL_TIMEOUT_MS)
+	return (Inventory.count(id) or 0) < before or Game.fail(`Couldn't chisel the {name}`)
+end
+
 function Game.process(slot: number, action: Action): boolean
 	S.hooking = false
 	local items = Inventory.items() or {}
@@ -1253,6 +1353,8 @@ function Game.process(slot: number, action: Action): boolean
 		return true
 	elseif action == "recoil" then
 		return Game.recoil(slot, id)
+	elseif action == "chisel" then
+		return Game.chisel(slot, id)
 	end
 	return true
 end
@@ -1476,9 +1578,41 @@ function Game.deposit_ashore(): boolean
 	return ok or Game.fail("Couldn't deposit the loot")
 end
 
+function Game.bank_cargo(): boolean
+	if Read.hold_kits() == 0 then
+		return true
+	end
+	Game.close_interfaces()
+	local crewmate = Read.cargo_crewmate()
+	if crewmate == nil then
+		return Game.fail("No crewmate on the pier to bank the cargo hold")
+	end
+	local since = (Chat.last_message() or { uid = 0 }).uid
+	if not Npcs.approach(crewmate, CONST.BANK_CARGO) then
+		return Game.fail(`Couldn't ask {crewmate.name} to bank the cargo`)
+	end
+	if not ChatOptions.wait_option(CONST.CHAT.YES, nil, CONST.WAIT_MS) or not ChatOptions.select(CONST.CHAT.YES) then
+		return Game.fail("The bank cargo question didn't show")
+	end
+	local banked = Game.wait(function(): boolean
+		for _, m in ipairs(Chat.new_messages(since) or {}) do
+			if string.find(m.text, CONST.CHAT.CARGO_BANKED, 1, true) then
+				return true
+			end
+		end
+		return false
+	end, CONST.BANK_CARGO_MS)
+	if not banked then
+		return Game.fail("The crew didn't bank the cargo hold")
+	end
+	S.hold, S.hold_used = {}, 0
+	Log.log(NAME, `{crewmate.name} banked the cargo hold`)
+	return true
+end
+
 function Game.unload(): boolean
 	if not Sailing.is_aboard() then
-		return Game.deposit_ashore() and Game.board()
+		return Game.deposit_ashore() and Game.bank_cargo() and Game.board()
 	end
 	if not S.port_chosen and not Game.choose_port() then
 		return false
@@ -1509,7 +1643,7 @@ function Game.unload(): boolean
 		CargoHold.close()
 		return Game.withdraw_salvage()
 	end
-	if keepers then
+	if keepers or Read.hold_kits() > 0 then
 		CargoHold.close()
 		return Game.disembark()
 	end
@@ -1651,6 +1785,9 @@ function Read.scene_loading(s: ClientState): boolean
 end
 
 function Game.apply_settings(values: { [string]: any })
+	if type(values.loot_casket) == "table" then
+		CONFIG.casket_loot = values.loot_casket
+	end
 	for _, kind in ipairs(TYPES) do
 		if values.wreck == `{kind.label} ({kind.level})` then
 			CONFIG.wreck = kind.key
@@ -1757,6 +1894,9 @@ end
 
 function Game.note_tools()
 	local loot: { [string]: boolean } = { [CONST.RECOIL_RING] = true }
+	for name in pairs(CONFIG.casket_loot) do
+		loot[name] = true
+	end
 	for _, items in pairs(CONFIG.loot) do
 		for name in pairs(items) do
 			loot[name] = true
@@ -1790,6 +1930,9 @@ function Game.setup(): boolean
 		return false
 	end
 	Game.note_tools()
+	if not Magic.can_cast(CONST.HIGH_ALCH) then
+		Log.log(NAME, "Can't cast High Level Alchemy; banking the loot set to alch")
+	end
 	S.chat_uid = (Chat.last_message() or { uid = 0 }).uid
 	Game.setup_antiban()
 	S.bank_free = Read.roll_bank_free()

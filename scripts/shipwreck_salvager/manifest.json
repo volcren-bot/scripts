@@ -684,9 +684,11 @@
 						"columns": [
 							"bank",
 							"alch",
-							"drop"
+							"drop",
+							"use"
 						],
-						"default": "bank"
+						"default": "use",
+						"detail": "Use: store in the cargo hold; the crew bank the hold at port"
 					},
 					{
 						"id": "Rope",
@@ -820,7 +822,7 @@
 					}
 				],
 				"default": "bank",
-				"note": "Stackables can't be alched. Use opens caskets, fills the log basket or seed box, stores cannonballs in the cargo hold and charges a ring of suffering; without one it banks.",
+				"note": "Stackables can't be alched. Use opens caskets, fills the log basket or seed box, stores cannonballs and repair kits in the cargo hold and charges a ring of suffering; without one it banks.",
 				"visible_when": {
 					"id": "wreck",
 					"equals": "Barracuda (35)"
@@ -925,9 +927,11 @@
 						"label": "Elkhorn frag",
 						"columns": [
 							"bank",
-							"drop"
+							"drop",
+							"use"
 						],
-						"default": "bank"
+						"default": "use",
+						"detail": "Use: put in the seed box"
 					},
 					{
 						"id": "Hemp seed",
@@ -956,9 +960,11 @@
 						"label": "Pillar frag",
 						"columns": [
 							"bank",
-							"drop"
+							"drop",
+							"use"
 						],
-						"default": "bank"
+						"default": "use",
+						"detail": "Use: put in the seed box"
 					},
 					{
 						"id": "Camphor seed",
@@ -1197,9 +1203,11 @@
 						"columns": [
 							"bank",
 							"alch",
-							"drop"
+							"drop",
+							"use"
 						],
-						"default": "bank"
+						"default": "use",
+						"detail": "Use: store in the cargo hold; the crew bank the hold at port"
 					},
 					{
 						"id": "Rune cannonball",
@@ -1338,7 +1346,7 @@
 					}
 				],
 				"default": "bank",
-				"note": "Stackables can't be alched. Use opens caskets, fills the log basket or seed box, stores cannonballs in the cargo hold and charges a ring of suffering; without one it banks.",
+				"note": "Stackables can't be alched. Use opens caskets, fills the log basket or seed box, stores cannonballs and repair kits in the cargo hold and charges a ring of suffering; without one it banks.",
 				"visible_when": {
 					"id": "wreck",
 					"equals": "Pirate (64)"
@@ -1559,9 +1567,11 @@
 						"label": "Umbral frag",
 						"columns": [
 							"bank",
-							"drop"
+							"drop",
+							"use"
 						],
-						"default": "bank"
+						"default": "use",
+						"detail": "Use: put in the seed box"
 					},
 					{
 						"id": "Camphor seed",
@@ -1892,9 +1902,11 @@
 						"label": "Umbral frag",
 						"columns": [
 							"bank",
-							"drop"
+							"drop",
+							"use"
 						],
-						"default": "bank"
+						"default": "use",
+						"detail": "Use: put in the seed box"
 					},
 					{
 						"id": "Ironwood seed",
@@ -2065,9 +2077,11 @@
 						"columns": [
 							"bank",
 							"alch",
-							"drop"
+							"drop",
+							"use"
 						],
-						"default": "bank"
+						"default": "use",
+						"detail": "Use: store in the cargo hold; the crew bank the hold at port"
 					},
 					{
 						"id": "Dragon cannonball",
@@ -2534,10 +2548,119 @@
 					}
 				],
 				"default": "bank",
-				"note": "Stackables can't be alched. Use opens caskets, fills the log basket or seed box, stores cannonballs in the cargo hold and charges a ring of suffering; without one it banks.",
+				"note": "Stackables can't be alched. Use opens caskets, fills the log basket or seed box, stores cannonballs and repair kits in the cargo hold and charges a ring of suffering; without one it banks.",
 				"visible_when": {
 					"id": "wreck",
 					"equals": "Merchant (87)"
+				}
+			},
+			{
+				"id": "loot_casket",
+				"kind": "grid",
+				"label": "Casket loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "alch",
+						"label": "Alch"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					},
+					{
+						"id": "use",
+						"label": "Use"
+					}
+				],
+				"items": [
+					{
+						"id": "Uncut sapphire",
+						"label": "Uncut sapphire",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Uncut emerald",
+						"label": "Uncut emerald",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Uncut ruby",
+						"label": "Uncut ruby",
+						"columns": [
+							"bank",
+							"alch",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: cut and make bolt tips with the chisel in the inventory"
+					},
+					{
+						"id": "Uncut diamond",
+						"label": "Uncut diamond",
+						"columns": [
+							"bank",
+							"alch",
+							"drop",
+							"use"
+						],
+						"default": "use",
+						"detail": "Use: cut and make bolt tips with the chisel in the inventory"
+					},
+					{
+						"id": "Cosmic talisman",
+						"label": "Cosmic talisman",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Loop half of key",
+						"label": "Loop half of key",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Tooth half of key",
+						"label": "Tooth half of key",
+						"columns": [
+							"bank",
+							"alch",
+							"drop"
+						],
+						"default": "bank"
+					}
+				],
+				"default": "bank",
+				"note": "What opened caskets give. Coins are always banked. Use on rubies and diamonds cuts them into bolt tips; it needs a chisel in the inventory and the Crafting and Fletching levels, else it banks them.",
+				"visible_when": {
+					"id": "wreck",
+					"equals": [
+						"Large (53)",
+						"Pirate (64)"
+					]
 				}
 			}
 		]
