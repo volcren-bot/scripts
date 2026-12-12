@@ -154,9 +154,13 @@ function Read.refresh_snapshot(state: ClientState): boolean
 	if state.position == nil then
 		return false
 	end
+	local tick = Read.current_tick(state)
+	if snap ~= nil and tick < snap.tick then
+		S.respawn = {}
+	end
 	snap = {
 		state = state,
-		tick = Read.current_tick(state),
+		tick = tick,
 		me = { x = state.position.x, y = state.position.y },
 		free_slots = Inventory.free_slots() or 28,
 	}
