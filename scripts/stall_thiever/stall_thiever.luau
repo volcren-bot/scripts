@@ -1123,6 +1123,12 @@ end
 
 function Port.track()
 	local tick = Read.current_tick(game_state())
+	for _, guard in pairs(guards) do
+		if guard.seen > tick then
+			table.clear(guards)
+			break
+		end
+	end
 	for _, npc in ipairs(Npcs.find(CONST.PORT_ROBERTS.GUARD) or {}) do
 		local seen = guards[npc.index]
 		if seen == nil then
