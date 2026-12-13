@@ -43,7 +43,7 @@ local Wornitems = require("@volcren/wornitems")
 
 local NAME = "Shipwreck Salvager"
 
-type Action = "keep" | "alch" | "drop" | "open" | "basket" | "seed_box" | "hold" | "recoil" | "chisel"
+type Action = "keep" | "alch" | "drop" | "open" | "basket" | "seed_box" | "hold" | "recoil" | "chisel" | "join"
 
 type BoltGem = { uncut: string, cut: string, crafting: number, fletching: number }
 
@@ -91,9 +91,11 @@ local CONST = {
 		open = "open",
 		recoil = "recoil",
 		chisel = "craft",
+		join = "craft",
 	} :: { [string]: string },
 	CLASS_LEAN = 3,
 	TURN_TILES = 1,
+	ROOM_TILES = 3,
 	TURN_TIMEOUT_MS = 8000,
 	HULL_CLEARANCE = 1,
 	SPOT_RADIUS = 56,
@@ -124,6 +126,7 @@ local CONST = {
 	CANNONBALL = "cannonball",
 	SAPPHIRE_RING = "Sapphire ring",
 	REPAIR_KIT = " repair kit",
+	KEY_HALVES = { "Loop half of key", "Tooth half of key" },
 	CHISEL = 1755,
 	CHISEL_START_MS = 3000,
 	CHISEL_STALL_MS = 3600,
@@ -295,7 +298,7 @@ type RunState = {
 	sites: { [string]: Site },
 	settled: boolean,
 	clearing: string?,
-	rocks: { [string]: boolean },
+	room: { [string]: number },
 	hop_at: number,
 	dock: Corners?,
 	port_chosen: boolean,
@@ -325,7 +328,7 @@ local S: RunState = {
 	refused = {},
 	sites = {},
 	settled = false,
-	rocks = {},
+	room = {},
 	hop_at = 0,
 	dock = nil,
 	port_chosen = false,
@@ -478,6 +481,9 @@ function Read.action(id: number, name: string?): Action?
 		return if Read.can_chisel(gem, item) then "chisel" else "keep"
 	end
 	local column = Read.column(item)
+	if Read.joinable(item, column) then
+		return "join"
+	end
 	if column == "alch" then
 		return if Magic.can_cast(CONST.HIGH_ALCH) then "alch" else "keep"
 	elseif column == "drop" then
@@ -519,6 +525,18 @@ function Read.can_chisel(gem: BoltGem, item: string): boolean
 		return false
 	end
 	return item == gem.cut or (Stats.level("Crafting") or 0) >= gem.crafting
+end
+
+function Read.joinable(item: string, column: string?): boolean
+	if column == "drop" or column == "alch" or table.find(CONST.KEY_HALVES, item) == nil then
+		return false
+	end
+	for _, half in ipairs(CONST.KEY_HALVES) do
+		if Inventory.index_of(half) == nil then
+			return false
+		end
+	end
+	return true
 end
 
 function Read.hold_kits(): number
@@ -797,14 +815,6 @@ function Read.hull_hits(corners: { { x: number, y: number } }, rect: Corners): b
 	return true
 end
 
-function Read.arrival_heading(boat: Boat, from: Tile, to: Tile): number
-	local dx, dy = to.x - from.x, to.y - from.y
-	if math.max(math.abs(dx), math.abs(dy)) < boat.hull.length / CONST.TILE then
-		return boat.heading
-	end
-	return Sailing.direction(Sailing.heading_to(dx, dy)) * (Sailing.HEADINGS // Sailing.DIRECTIONS)
-end
-
 function Read.search_area(wrecks: { Wreck }, pad: number): Corners?
 	local area: Corners? = nil
 	for _, wreck in ipairs(wrecks) do
@@ -818,12 +828,12 @@ function Read.search_area(wrecks: { Wreck }, pad: number): Corners?
 	return area
 end
 
-function Read.rock(tile: Tile): boolean
+function Read.room(tile: Tile): number
 	local key = `{tile.x},{tile.y}`
-	local known = S.rocks[key]
+	local known = S.room[key]
 	if known == nil then
-		known = (Host.sea_room(tile) or 0) == 0
-		S.rocks[key] = known
+		known = Host.sea_room(tile) or 0
+		S.room[key] = known
 	end
 	return known
 end
@@ -841,6 +851,7 @@ function Read.park(wrecks: { Wreck }, boat: Boat, hooks: { Hook }): Park?
 	local best_cost = math.huge
 	local step = Sailing.HEADINGS // Sailing.DIRECTIONS
 	local reach = math.ceil(boat.hull.length / CONST.TILE / 2) + CONST.HULL_CLEARANCE + 1
+	local swing = math.ceil(boat.hull.length / CONST.TILE / 2 + math.abs(boat.hull.y) / CONST.TILE) + 1
 	local obstacles: { Corners } = {}
 	for _, wreck in ipairs(wrecks) do
 		table.insert(obstacles, wreck.footprint)
@@ -849,13 +860,13 @@ function Read.park(wrecks: { Wreck }, boat: Boat, hooks: { Hook }): Park?
 	if area then
 		for tx = area.x1, area.x2 do
 			for ty = area.y1, area.y2 do
-				if Read.rock({ x = tx, y = ty }) then
+				if Read.room({ x = tx, y = ty }) == 0 then
 					table.insert(obstacles, { x1 = tx, y1 = ty, x2 = tx + 1, y2 = ty + 1 })
 				end
 			end
 		end
 	end
-	local function try(tile: Tile)
+	local function clearance(tile: Tile): (number) -> boolean
 		local near: { Corners } = {}
 		for _, o in ipairs(obstacles) do
 			if
@@ -870,7 +881,7 @@ function Read.park(wrecks: { Wreck }, boat: Boat, hooks: { Hook }): Park?
 		local placed = table.clone(boat)
 		placed.x, placed.y = tile.x, tile.y
 		local clear: { [number]: boolean } = {}
-		local function hull_clear(direction: number): boolean
+		return function(direction: number): boolean
 			if clear[direction] == nil then
 				placed.heading = direction * step
 				local corners = Read.hull_corners(placed)
@@ -884,16 +895,42 @@ function Read.park(wrecks: { Wreck }, boat: Boat, hooks: { Hook }): Park?
 			end
 			return clear[direction]
 		end
-		local arrival = Sailing.direction(Read.arrival_heading(boat, from, tile))
+	end
+	local function turn_steps(from_direction: number, to_direction: number): number
+		local turn = (to_direction - from_direction) % Sailing.DIRECTIONS
+		return if turn > Sailing.DIRECTIONS // 2 then turn - Sailing.DIRECTIONS else turn
+	end
+	local function swings(clear: (number) -> boolean, from_direction: number, turn: number): boolean
+		local sign = if turn < 0 then -1 else 1
+		for i = 1, math.abs(turn) do
+			if not clear((from_direction + i * sign) % Sailing.DIRECTIONS) then
+				return false
+			end
+		end
+		return true
+	end
+	local facing = Sailing.direction(boat.heading)
+	local start_clear = clearance(from)
+	local short = 2 * boat.hull.length / CONST.TILE
+	local function try(tile: Tile)
+		local hull_clear = clearance(tile)
+		local m = CONST.PARK_MARGIN
+		local box = { x1 = tile.x - m, y1 = tile.y - m, x2 = tile.x + m, y2 = tile.y + m }
+		local arrival = facing
+		if not Read.inside(from, box) then
+			arrival = Sailing.direction(Sailing.heading_to(tile.x - from.x, tile.y - from.y))
+			if Read.distance(from, tile) < short and not swings(start_clear, facing, turn_steps(facing, arrival)) then
+				return
+			end
+		end
 		if not hull_clear(arrival) then
 			return
 		end
-		local base = Read.distance(from, tile)
+		local placed = table.clone(boat)
+		placed.x, placed.y = tile.x, tile.y
+		local base = Read.distance(from, tile) + math.max(0, swing - Read.room(tile)) * CONST.ROOM_TILES
 		for direction = 0, Sailing.DIRECTIONS - 1 do
-			local turn = (direction - arrival) % Sailing.DIRECTIONS
-			if turn > Sailing.DIRECTIONS // 2 then
-				turn -= Sailing.DIRECTIONS
-			end
+			local turn = turn_steps(arrival, direction)
 			local cost = base + math.abs(turn) * CONST.TURN_TILES
 			if cost < best_cost then
 				placed.heading = direction * step
@@ -902,20 +939,8 @@ function Read.park(wrecks: { Wreck }, boat: Boat, hooks: { Hook }): Park?
 					local hx, hy = Sailing.to_sea(placed, hook.fine_x, hook.fine_y)
 					at[i] = { x = math.floor(hx), y = math.floor(hy) }
 				end
-				local swept = Read.shared_wrecks(at, wrecks, r) >= 2
-				local sign = if turn < 0 then -1 else 1
-				for i = 1, math.abs(turn) do
-					swept = swept and hull_clear((arrival + i * sign) % Sailing.DIRECTIONS)
-				end
-				if swept then
-					local m = CONST.PARK_MARGIN
-					best, best_cost =
-						{
-							box = { x1 = tile.x - m, y1 = tile.y - m, x2 = tile.x + m, y2 = tile.y + m },
-							x = tile.x,
-							y = tile.y,
-							direction = direction,
-						}, cost
+				if Read.shared_wrecks(at, wrecks, r) >= 2 and swings(hull_clear, arrival, turn) then
+					best, best_cost = { box = box, x = tile.x, y = tile.y, direction = direction }, cost
 				end
 			end
 		end
@@ -1355,6 +1380,11 @@ function Game.process(slot: number, action: Action): boolean
 		return Game.recoil(slot, id)
 	elseif action == "chisel" then
 		return Game.chisel(slot, id)
+	elseif action == "join" then
+		local before = Inventory.count(id) or 0
+		return (
+			Inventory.combine(CONST.KEY_HALVES[1], CONST.KEY_HALVES[2]) and Inventory.wait_count(id, before - 1, 3000)
+		) or Game.fail("Couldn't join the key halves")
 	end
 	return true
 end
@@ -1411,6 +1441,11 @@ function Game.hop(): boolean
 	end
 	Show.render("helm")
 	Log.log(NAME, "No wrecks to work here; hopping worlds")
+	if not Sailing.navigate() then
+		Log.log(NAME, "Couldn't take the helm to hop; trying again in a bit")
+		S.hop_at = time() + CONST.HOP_RETRY_MS
+		return true
+	end
 	local worlds: { number } = {}
 	if WorldSwitcher.open(true) then
 		for _, row in ipairs(WorldSwitcher.rows() or {}) do
@@ -1460,6 +1495,10 @@ function Game.park(wrecks: { Wreck }): boolean
 	if now and Read.reaches_pair(now, hooks, wrecks, CONST.HOOK_RANGE) then
 		return true
 	end
+	local at = Read.boat_tile()
+	if at and not Read.inside(at, park.box) then
+		return true
+	end
 	return Game.face(park.direction)
 end
 
@@ -1491,11 +1530,19 @@ function Game.sail_to_spot(): boolean
 			x = (SPOT.area.x1 + SPOT.area.x2) // 2,
 			y = (SPOT.area.y1 + SPOT.area.y2) // 2,
 		}
-	local sailed, blocked = Sailing.sail_to(target, { within = if park then park.box else SPOT.area })
+	local sailed, blocked = Sailing.sail_to(target, { within = if park then park.box else SPOT.area, stop = false })
 	if blocked then
 		S.blocked, S.finished = `can't reach {SPOT.name}: {blocked}`, true
 	end
-	return sailed
+	if not sailed then
+		return false
+	end
+	wrecks = Read.wrecks()
+	boat = Sailing.boat()
+	if boat and Read.park(wrecks, boat, Read.hooks()) then
+		return Game.park(wrecks)
+	end
+	return Sailing.stop()
 end
 
 function Game.board(): boolean

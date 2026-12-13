@@ -2654,7 +2654,7 @@
 					}
 				],
 				"default": "bank",
-				"note": "What opened caskets give. Coins are always banked. Use on rubies and diamonds cuts them into bolt tips; it needs a chisel in the inventory and the Crafting and Fletching levels, else it banks them.",
+				"note": "What opened caskets give. Coins are always banked, and a loop and tooth half are joined into a crystal key unless set to drop or alch. Use on rubies and diamonds cuts them into bolt tips; it needs a chisel in the inventory and the Crafting and Fletching levels, else it banks them.",
 				"visible_when": {
 					"id": "wreck",
 					"equals": [
