@@ -1,4 +1,5 @@
 {
+  "queueable": true,
   "goals": [
     {
       "id": "planted",
@@ -22,6 +23,10 @@
         "label": "Patches",
         "options": ["20", "16"],
         "default": "20"
+      },
+      {
+        "kind": "label",
+        "text": "20 patches needs a Gricoller's can, without one the script uses 16"
       },
       {
         "kind": "label",

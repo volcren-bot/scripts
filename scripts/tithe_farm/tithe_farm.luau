@@ -8,29 +8,32 @@ type Loc = Host.Loc
 type Tile = Host.Tile
 local Antiban = require("@volcren/antiban")
 local AntibanTasks = require("@volcren/antiban_tasks")
+local Bankmain = require("@volcren/bankmain")
 local Biometrics = require("@volcren/biometrics")
 local Camera = require("@volcren/camera")
 local Chat = require("@volcren/chat")
 local ChatOptions = require("@volcren/chat_options")
+local EquipmentLayout = require("@volcren/equipment_layout")
 local GameState = require("@volcren/game_state")
 local Handoff = require("@volcren/handoff")
 local Inventory = require("@volcren/inventory")
 local Log = require("@volcren/log")
 local Login = require("@volcren/login")
-local Minigames = require("@volcren/minigames")
 local Objects = require("@volcren/objects")
 local Player = require("@volcren/player")
 local Random = require("@volcren/random")
 local Stats = require("@volcren/stats")
 local StatsReport = require("@volcren/stats_report")
 local Toplevel = require("@volcren/toplevel")
+local Transports = require("@volcren/transports")
 local Varbits = require("@volcren/varbits")
 local Walker = require("@volcren/walker")
+local Wornitems = require("@volcren/wornitems")
 
 local NAME = "Tithe Farm"
 
 type Crop = { name: string, level: number }
-type PatchKind = "EMPTY" | "DRY" | "GROWING" | "GROWN" | "BLIGHTED"
+type PatchKind = "EMPTY" | "DRY" | "GROWING" | "GROWN" | "BLIGHTED" | "UNREAD"
 type Patch = { index: number, tile: Tile, loc: Loc?, kind: PatchKind }
 type Offset = { dx: number, dy: number }
 type Area = { x1: number, y1: number, x2: number, y2: number }
@@ -63,20 +66,32 @@ local CONST = {
 	} :: { Crop },
 	BARREL = { dx = 4, dy = -1 } :: Offset,
 	SACK = { dx = 4, dy = 1 } :: Offset,
-	FARMHOUSE = { x = 1803, y = 3501 } :: Tile,
+	FARMHOUSE = { x = 1803, y = 3501, plane = 0 },
 	DOOR = "Farm door",
 	SEED_TABLE = "Seed table",
-	TELEPORT = "Tithe Farm",
 	EMPTY_PATCH = "Tithe patch",
 	FARMER_EXPERT = "I'm an expert",
 	FARMER = "Farmer Gricoller",
 	SEED_QUERY = "How many seeds",
 	SEED_AMOUNTS = { "1000", "5000", "10000" },
 	HUD = { GROUP = 241, POINTS = 6 },
+	PATCHES = { MOST = 20, WITHOUT_GRICOLLER = 16 },
 	MIN_LEVEL = 34,
 	MIN_CANS = 3,
+	CANS = 8,
 	CAN_DOSES = 8,
 	GRICOLLER = { NAME = "Gricoller's can", REFILL_BELOW = 500 },
+	WATERING_CANS = { "Watering can(8..1)", "Watering can" } :: { number | string },
+	DIBBER = "Seed dibber",
+	SPADE = "Spade",
+	OUTFIT = {
+		{ slot = Wornitems.HEAD, items = { "Farmer's strawhat", "Graceful hood" } },
+		{ slot = Wornitems.CAPE, items = { "Graceful cape" } },
+		{ slot = Wornitems.BODY, items = { "Farmer's jacket", "Farmer's shirt", "Graceful top" } },
+		{ slot = Wornitems.LEGS, items = { "Farmer's boro trousers", "Graceful legs" } },
+		{ slot = Wornitems.HANDS, items = { "Graceful gloves" } },
+		{ slot = Wornitems.FEET, items = { "Farmer's boots", "Graceful boots" } },
+	} :: { { slot: number, items: { number | string } } },
 	NEAR_FARMHOUSE = 8,
 	WALK_RANGE = 60,
 	GROW_MS = 60000,
@@ -85,7 +100,7 @@ local CONST = {
 	ACTION_MS = 3500,
 	CLEAR_MS = 6000,
 	FILL_STALL_MS = 4000,
-	TELEPORT_MS = 20000,
+	BANK_MS = 3000,
 	DOOR_MS = 6000,
 	DIALOGUE_STEPS = 5,
 	USE_RANGE = 8,
@@ -110,6 +125,7 @@ local CONST = {
 local Read, Task, Wait, Game, Loop, Handler = {}, {}, {}, {}, {}, {}
 
 local CONFIG = {
+	patches = CONST.PATCHES.MOST,
 	max_fruit = 0,
 	max_seeds = 0,
 	stop_level = 0,
@@ -135,7 +151,7 @@ type RunState = {
 	resetting: boolean,
 	cursor_since: number,
 	hovered: number,
-	seen_ids: { [number]: number },
+	seen_kinds: { [number]: PatchKind },
 	observed_at: number,
 	since: { [number]: number },
 	start_points: number?,
@@ -144,7 +160,7 @@ type RunState = {
 	was_inside: boolean,
 	visit_deposited: number,
 	upgrade_target: number?,
-	teleported_at: number?,
+	prepared: boolean,
 }
 
 local S: RunState = {
@@ -163,7 +179,7 @@ local S: RunState = {
 	resetting = false,
 	cursor_since = 0,
 	hovered = 0,
-	seen_ids = {},
+	seen_kinds = {},
 	observed_at = 0,
 	since = {},
 	start_points = nil,
@@ -172,7 +188,7 @@ local S: RunState = {
 	was_inside = false,
 	visit_deposited = 0,
 	upgrade_target = nil,
-	teleported_at = nil,
+	prepared = false,
 }
 
 type Carried = {
@@ -202,6 +218,7 @@ local snap: Snapshot = nil :: any
 type State =
 	"LOADING"
 	| "LOGIN"
+	| "PREPARE"
 	| "TRAVEL"
 	| "TAKE_SEEDS"
 	| "ENTER"
@@ -252,7 +269,7 @@ end
 function Read.kind(loc: Loc): PatchKind
 	local view = Read.view(loc.id)
 	if not view then
-		return "GROWING"
+		return "UNREAD"
 	end
 	if Read.has_action(view, "Clear") then
 		return "BLIGHTED"
@@ -290,9 +307,9 @@ function Read.carried(): Carried
 			carried.seeds[crop] = (carried.seeds[crop] or 0) + item.quantity
 		elseif name:match("^%a+ fruit$") then
 			carried.fruit += item.quantity
-		elseif name == "Seed dibber" then
+		elseif name == CONST.DIBBER then
 			carried.dibber = true
-		elseif name == "Spade" then
+		elseif name == CONST.SPADE then
 			carried.spade = true
 		elseif name == "Watering can" or name:match("^Watering can%(%d%)$") then
 			local doses = tonumber(name:match("%((%d)%)")) or 0
@@ -364,13 +381,16 @@ function Read.field(locs: { Loc }, door: Loc): { Patch }
 	for i, offset in S.route do
 		local tile = Read.at(door, offset)
 		local loc = by_tile[`{tile.x},{tile.y}`]
-		local kind: PatchKind = if loc then Read.kind(loc) else "GROWING"
+		local kind: PatchKind = if loc then Read.kind(loc) else "UNREAD"
 		table.insert(field, { index = i, tile = tile, loc = loc, kind = kind })
-		local id = if loc then loc.id else -1
-		local seen = S.seen_ids[i]
-		if seen ~= id then
-			S.seen_ids[i] = id
-			S.since[i] = if seen == nil then time() - CONST.GROW_MS else time()
+		local seen = S.seen_kinds[i]
+		if kind ~= "UNREAD" and seen ~= kind then
+			S.seen_kinds[i] = kind
+			if seen == nil then
+				S.since[i] = time() - CONST.GROW_MS
+			elseif kind ~= "GROWING" then
+				S.since[i] = time()
+			end
 		end
 	end
 	S.observed_at = time()
@@ -535,6 +555,15 @@ function Read.field_empty(): boolean
 	return true
 end
 
+function Read.any_living(): boolean
+	for _, patch in snap.field do
+		if patch.kind ~= "EMPTY" and patch.kind ~= "BLIGHTED" then
+			return true
+		end
+	end
+	return false
+end
+
 function Read.dry_after(index: number): boolean
 	for i = index + 1, #snap.field do
 		if snap.field[i].kind == "DRY" then
@@ -565,7 +594,7 @@ function Wait.patch_change(index: number, from: number?, timeout_ms: number): Pa
 	Wait.until_true(timeout_ms, function(): boolean
 		local patch = Read.patch(index)
 		local id = patch and patch.loc and patch.loc.id
-		if patch and id ~= from then
+		if patch and patch.kind ~= "UNREAD" and id ~= from then
 			changed = patch
 			return true
 		end
@@ -849,7 +878,7 @@ function Task.refill(): boolean
 		end
 		local patch = Read.patch(S.cursor)
 		local needed = fill_all or (must and carried.doses < #S.route)
-		return not needed and patch ~= nil and patch.kind ~= "GROWING"
+		return not needed and patch ~= nil and patch.kind ~= "GROWING" and patch.kind ~= "UNREAD"
 	end)
 	return Read.carried().doses > snap.carried.doses
 end
@@ -863,13 +892,14 @@ function Task.deposit(): boolean
 		return false
 	end
 	if not Wait.until_true(CONST.ACTION_MS, function(): boolean
-		return Read.carried().fruit == 0
+		return Read.carried().fruit < before
 	end) then
 		return false
 	end
-	stats.deposited += before
-	S.visit_deposited += before
-	Log.log(NAME, `Deposited {before} fruit, {S.visit_deposited} this visit`)
+	local deposited = before - Read.carried().fruit
+	stats.deposited += deposited
+	S.visit_deposited += deposited
+	Log.log(NAME, `Deposited {deposited} fruit, {S.visit_deposited} this visit`)
 	return true
 end
 
@@ -927,25 +957,149 @@ function Task.answer_farmer(): boolean
 	return not ChatOptions.contains_continue()
 end
 
+function Read.in_reach(items: { number | string }): boolean
+	return Inventory.contains_any(items) or Wornitems.contains_any(items) or (Bankmain.count_ex(items) or 0) > 0
+end
+
+function Read.outfit(): EquipmentLayout.Layout
+	local slots: { EquipmentLayout.Slot } = {}
+	for _, piece in CONST.OUTFIT do
+		for _, name in piece.items do
+			if Read.in_reach({ name }) then
+				table.insert(slots, { slot = piece.slot, mode = "item" :: "item", name = name :: string, ids = {} })
+				break
+			end
+		end
+	end
+	return { name = NAME, slots = slots }
+end
+
+function Read.keepsakes(outfit: EquipmentLayout.Layout, cans: { number | string }): { number | string }
+	local keep: { number | string } = { CONST.DIBBER, CONST.SPADE }
+	for _, can in cans do
+		table.insert(keep, can)
+	end
+	for _, crop in CONST.CROPS do
+		table.insert(keep, `{crop.name} seed`)
+	end
+	for _, piece in outfit.slots do
+		table.insert(keep, piece.name :: string)
+	end
+	return keep
+end
+
+function Task.bank_unneeded(outfit: EquipmentLayout.Layout, keep: { number | string }): boolean
+	local worn: { number | string } = {}
+	for _, piece in outfit.slots do
+		table.insert(worn, piece.name :: string)
+	end
+	if Wornitems.contains_different(worn) then
+		Log.log(NAME, "Banking the worn gear")
+		if
+			not Bankmain.deposit_worn()
+			or not Wait.until_true(CONST.BANK_MS, function(): boolean
+				return not Wornitems.contains_different(worn)
+			end)
+		then
+			return false
+		end
+	end
+	if not Bankmain.inventory.contains_different(keep) then
+		return true
+	end
+	Log.log(NAME, "Banking what the farm doesn't need")
+	if Bankmain.inventory.contains_any(keep) then
+		return Bankmain.deposit_different(keep)
+	end
+	return Bankmain.deposit_inventory()
+		and Wait.until_true(CONST.BANK_MS, function(): boolean
+			return not Bankmain.inventory.contains_different(keep)
+		end)
+end
+
+function Task.withdraw_travel_items(): boolean
+	local items, why = Transports.withdrawals(Walker.here() :: any, CONST.FARMHOUSE)
+	if not items then
+		Log.log(NAME, `Couldn't plan the trip to the farm: {why}`)
+		return false
+	end
+	for _, item in items do
+		Log.log(NAME, `Taking {item.quantity} x {item.id} out of the bank for the trip`)
+		if not Bankmain.withdraw(item.id, item.quantity, false) then
+			return false
+		end
+		Biometrics.sleep(150, 450)
+	end
+	return true
+end
+
+function Task.withdraw_tool(name: string): boolean
+	if Inventory.contains(name) or (Bankmain.count_ex(name) or 0) == 0 then
+		return true
+	end
+	local ok = Bankmain.withdraw(name, 1, false)
+	Biometrics.sleep(150, 450)
+	return ok
+end
+
+function Task.withdraw_watering_cans(): boolean
+	while true do
+		local short = CONST.CANS - (Inventory.count(CONST.WATERING_CANS) or 0)
+		if short <= 0 or (Bankmain.count_ex(CONST.WATERING_CANS) or 0) == 0 then
+			return true
+		end
+		if not Bankmain.withdraw(CONST.WATERING_CANS, short, false) then
+			return false
+		end
+		Biometrics.sleep(150, 450)
+	end
+end
+
+function Task.prepare(): boolean
+	Log.log(NAME, "Opening the nearest bank to get ready for the farm")
+	if not Bankmain.open() then
+		return false
+	end
+	local gricoller = Read.in_reach({ CONST.GRICOLLER.NAME })
+	local outfit = Read.outfit()
+	local keep = Read.keepsakes(outfit, if gricoller then { CONST.GRICOLLER.NAME } else CONST.WATERING_CANS)
+	if
+		not Task.bank_unneeded(outfit, keep)
+		or not Task.withdraw_travel_items()
+		or not Task.withdraw_tool(CONST.DIBBER)
+		or not Task.withdraw_tool(CONST.SPADE)
+		or not (if gricoller then Task.withdraw_tool(CONST.GRICOLLER.NAME) else Task.withdraw_watering_cans())
+		or not EquipmentLayout.withdraw(outfit)
+	then
+		return false
+	end
+	local missing = Game.missing_tools(Read.carried())
+	if missing then
+		S.blocked = `{missing} or the bank`
+		return false
+	end
+	if not Bankmain.close() then
+		return false
+	end
+	if #outfit.slots > 0 and not EquipmentLayout.equip(outfit) then
+		Log.log(NAME, "Couldn't put the outfit on")
+		return false
+	end
+	Game.begin_farming(Read.carried())
+	S.last_progress_at = time()
+	return true
+end
+
 function Task.travel(): boolean
-	if Walker.distance(snap.me, CONST.FARMHOUSE) <= CONST.WALK_RANGE then
-		return Walker.walk(CONST.FARMHOUSE, { near = 2 })
-	end
-	if S.teleported_at then
-		S.blocked = "the minigame teleport didn't bring the player to the farm"
-		return false
-	end
-	Log.log(NAME, "Teleporting to the farm")
-	local ok, why = Minigames.teleport(CONST.TELEPORT)
+	Log.log(NAME, "Travelling to the farm")
+	local options: Walker.WalkOptions = { near = 2, plane = CONST.FARMHOUSE.plane }
+	local ok, arrived = pcall(Walker.walk, CONST.FARMHOUSE, options)
+	S.last_progress_at = time()
 	if not ok then
-		S.blocked = `couldn't teleport to the farm: {why or "unknown reason"}`
+		S.blocked = `no way to the farm: {arrived}`
 		return false
 	end
-	S.teleported_at = time()
-	return Wait.until_true(CONST.TELEPORT_MS, function(): boolean
-		local position = game_state().position
-		return position ~= nil and Walker.distance(position, CONST.FARMHOUSE) <= CONST.WALK_RANGE
-	end)
+	return arrived
 end
 
 function Game.sign_in(): boolean
@@ -973,11 +1127,7 @@ function Game.poll_settings()
 	end
 end
 
-function Game.check_requirements(): string?
-	if (Stats.real_level("Farming") or 0) < CONST.MIN_LEVEL then
-		return `Tithe Farm needs Farming level {CONST.MIN_LEVEL}`
-	end
-	local carried = snap.carried
+function Game.missing_tools(carried: Carried): string?
 	if not carried.dibber then
 		return "no seed dibber in the inventory"
 	end
@@ -988,6 +1138,19 @@ function Game.check_requirements(): string?
 		return `needs at least {CONST.MIN_CANS} watering cans in the inventory`
 	end
 	return nil
+end
+
+function Game.begin_farming(carried: Carried)
+	local patches = CONFIG.patches
+	if patches > CONST.PATCHES.WITHOUT_GRICOLLER and not carried.gricoller then
+		patches = CONST.PATCHES.WITHOUT_GRICOLLER
+		Log.log(
+			NAME,
+			`WARNING: {CONFIG.patches} PATCHES NEEDS A GRICOLLER'S CAN AND YOU DON'T HAVE ONE. DROPPING TO {patches} PATCHES SO PLANTS DON'T DIE`
+		)
+	end
+	S.route = build_route(patches)
+	S.prepared = true
 end
 
 function Game.setup_antiban()
@@ -1035,9 +1198,8 @@ function Game.setup()
 	end
 	Biometrics.setup_player()
 
-	local missing = Game.check_requirements()
-	if missing then
-		S.blocked = missing
+	if (Stats.real_level("Farming") or 0) < CONST.MIN_LEVEL then
+		S.blocked = `Tithe Farm needs Farming level {CONST.MIN_LEVEL}`
 		S.finished = true
 		return
 	end
@@ -1172,12 +1334,25 @@ function Loop.first_cursor(): number
 	return 1
 end
 
+function Loop.ready(): boolean
+	if not S.prepared then
+		local here = snap.inside or Walker.distance(snap.me, CONST.FARMHOUSE) <= CONST.WALK_RANGE
+		if here and Game.missing_tools(snap.carried) == nil then
+			Game.begin_farming(snap.carried)
+		end
+	end
+	return S.prepared
+end
+
 function Loop.outside_state(): State
 	if S.stopping then
 		return "DONE"
 	end
 	if Loop.break_due() then
 		return "BREAK"
+	end
+	if not Loop.ready() then
+		return "PREPARE"
 	end
 	if not Read.near_farmhouse() then
 		return "TRAVEL"
@@ -1193,26 +1368,6 @@ function Loop.outside_state(): State
 	return "ENTER"
 end
 
-function Loop.reset_state(): State
-	if Read.field_empty() then
-		S.resetting = false
-		S.cursor = 0
-		S.at_boundary = true
-		Log.log(NAME, "Every patch is empty, starting over")
-		return Loop.field_state()
-	end
-	for _ = 1, #S.route do
-		local kind = snap.field[S.cursor].kind
-		if kind == "GROWN" then
-			return "HARVEST"
-		elseif kind == "BLIGHTED" then
-			return "CLEAR"
-		end
-		Task.advance()
-	end
-	return "WAIT"
-end
-
 function Loop.field_state(): State
 	if S.cursor == 0 then
 		S.cursor = Loop.first_cursor()
@@ -1224,14 +1379,17 @@ function Loop.field_state(): State
 				S.resetting = true
 				Log.log(
 					NAME,
-					`A plant died on patch {patch.index}: harvesting without replanting until every patch is empty`
+					`A plant died on patch {patch.index}: not replanting until the living plants are harvested and the field is empty`
 				)
 				break
 			end
 		end
 	end
-	if S.resetting then
-		return Loop.reset_state()
+	if S.resetting and Read.field_empty() then
+		S.resetting = false
+		S.cursor = 1
+		S.at_boundary = true
+		Log.log(NAME, "Every patch is empty, starting over")
 	end
 	local draining = Loop.draining()
 
@@ -1263,16 +1421,20 @@ function Loop.field_state(): State
 		end
 	end
 
+	local living = Read.any_living()
 	for _ = 1, #S.route do
 		local patch = snap.field[S.cursor]
-		if not (draining and patch.kind == "EMPTY") then
+		local dead = patch.kind == "BLIGHTED" and living
+		if not (draining and (patch.kind == "EMPTY" or dead)) then
 			break
 		end
 		Task.advance()
 	end
 
 	local patch = snap.field[S.cursor]
-	if patch.kind == "GROWN" then
+	if patch.kind == "UNREAD" then
+		return "LOADING"
+	elseif patch.kind == "GROWN" then
 		return "HARVEST"
 	elseif patch.kind == "EMPTY" then
 		return "PLANT"
@@ -1314,6 +1476,12 @@ function Loop.get_state(): State
 	if not snap.inside then
 		return Loop.outside_state()
 	end
+	if not Loop.ready() then
+		return "LEAVE"
+	end
+	if #snap.field == 0 then
+		return "LOADING"
+	end
 	return Loop.field_state()
 end
 
@@ -1334,6 +1502,7 @@ Handler.states = {
 	LOGIN = function()
 		Game.sign_in()
 	end,
+	PREPARE = run(Task.prepare),
 	TRAVEL = run(Task.travel),
 	TAKE_SEEDS = run(Task.take_seeds),
 	ENTER = run(Task.use_door),
@@ -1401,7 +1570,7 @@ end
 function Loop.run()
 	local values = Host.settings()
 	Game.apply_settings(values)
-	S.route = build_route(tonumber(values.patches) or 20)
+	CONFIG.patches = tonumber(values.patches) or CONFIG.patches
 	Log.log(NAME, `{NAME} started`)
 	Game.setup()
 	S.last_progress_at, S.failures_in_row = time(), 0
