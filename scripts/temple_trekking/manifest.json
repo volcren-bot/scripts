@@ -1,0 +1,107 @@
+{
+	"goals": [
+		{
+			"id": "treks",
+			"label": "Treks"
+		},
+		{
+			"id": "pieces",
+			"label": "Outfit pieces"
+		}
+	],
+	"finish_grace_minutes": 10,
+	"settings": {
+		"fields": [
+			{
+				"kind": "label",
+				"text": "Needs In Aid of the Myreque, and Darkness of Hallowvale for the way back from Paterdomus. Start anywhere: it banks your inventory, puts on the equipment layout and takes your food and best axe. The rooms give the other tools. Only easy companions and Route One are used."
+			},
+			{
+				"id": "equipment",
+				"kind": "equipment",
+				"label": "Equipment"
+			},
+			{
+				"id": "food",
+				"kind": "choice",
+				"label": "Food",
+				"options": [
+					"Trout",
+					"Salmon",
+					"Tuna",
+					"Lobster",
+					"Bass",
+					"Swordfish",
+					"Potato with cheese",
+					"Monkfish",
+					"Cooked karambwan",
+					"Shark",
+					"Manta ray",
+					"Anglerfish"
+				],
+				"default": "Monkfish",
+				"row": "food"
+			},
+			{
+				"id": "food_count",
+				"kind": "number",
+				"label": "Amount (5 to 20)",
+				"stacked": true,
+				"default": 10,
+				"min": 5,
+				"max": 20,
+				"integer": true,
+				"row": "food"
+			},
+			{
+				"id": "reward",
+				"kind": "choice",
+				"label": "Reward",
+				"options": [
+					"Bowstrings",
+					"Pure essence",
+					"Silver bars",
+					"Herbs",
+					"Coal and Iron ore",
+					"Watermelon seeds",
+					"Lobsters",
+					"XP Tome",
+					"Random",
+					"Bank the reward tokens"
+				],
+				"default": "Bowstrings"
+			},
+			{
+				"id": "outfit",
+				"kind": "check",
+				"label": "Wait for lumberjack outfit pieces",
+				"default": false
+			},
+			{
+				"id": "outfit_stop",
+				"kind": "check",
+				"label": "Stop once the outfit is complete",
+				"default": false,
+				"enabled_by": "outfit"
+			},
+			{
+				"id": "max_treks",
+				"kind": "number",
+				"label": "Max treks (0 is unlimited)",
+				"stacked": true,
+				"default": 0,
+				"min": 0,
+				"max": 100000,
+				"integer": true
+			}
+		]
+	},
+	"announcements": {
+		"drops": [
+			10933,
+			10939,
+			10940,
+			10941
+		]
+	}
+}

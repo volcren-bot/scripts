@@ -39,6 +39,10 @@
     "id": "ab73f393-f509-48d1-8393-1f58e1cce1dd",
     "entry": "stall_thiever.luau"
   },
+  "temple_trekking": {
+    "id": "f1be320f-1541-410c-bc35-98f5f457acb9",
+    "entry": "temple_trekking.luau"
+  },
   "tithe_farm": {
     "id": "d9111d04-b155-40b0-acc1-95c0fdcab6d5",
     "entry": "tithe_farm.luau"
