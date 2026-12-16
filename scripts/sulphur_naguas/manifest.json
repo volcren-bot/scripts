@@ -1,0 +1,76 @@
+{
+	"queueable": true,
+	"goals": [
+		{
+			"id": "kills",
+			"label": "Kills"
+		}
+	],
+	"finish_grace_minutes": 5,
+	"settings": {
+		"fields": [
+			{
+				"kind": "label",
+				"text": "Needs Slayer 48, Prayer 43 and Herblore 38, and Perilous Moons far enough to enter Neypotzli. Prayer comes from moonlight potions made inside."
+			},
+			{
+				"kind": "label",
+				"text": "Gear",
+				"heading": 2
+			},
+			{
+				"id": "equipment",
+				"kind": "equipment",
+				"label": "Equipment",
+				"row": "layouts"
+			},
+			{
+				"id": "special_equipment",
+				"kind": "equipment",
+				"label": "Special attack equipment (optional)",
+				"row": "layouts"
+			},
+			{
+				"kind": "label",
+				"text": "Loot",
+				"heading": 2
+			},
+			{
+				"id": "loot",
+				"kind": "loot_table",
+				"label": "Drop",
+				"npc": 13033,
+				"columns": [
+					{ "id": "take", "label": "Take", "color": "#9ece6a" },
+					{ "id": "leave", "label": "Leave", "color": "#f7768e" }
+				],
+				"default": { "worth": 175, "above": "take", "below": "leave" }
+			},
+			{
+				"id": "alch_blades",
+				"kind": "check",
+				"label": "Alch the Sulphur blades (off keeps them)",
+				"default": true
+			},
+			{
+				"kind": "label",
+				"text": "Stop conditions",
+				"heading": 2
+			},
+			{
+				"id": "max_kills",
+				"kind": "number",
+				"label": "Max kills (0 is unlimited)",
+				"stacked": true,
+				"default": 0,
+				"min": 0,
+				"max": 100000,
+				"integer": true
+			}
+		]
+	},
+	"announcements": {
+		"skills": ["Attack", "Strength", "Defence", "Hitpoints", "Slayer"],
+		"drops": [29084]
+	}
+}
