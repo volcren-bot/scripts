@@ -62,6 +62,7 @@ local CONST = {
 	HUNTER = { barehanded = 85, net = 75 },
 	RESTORE_AT = { mode = 20, min = 16, max = 28 },
 	FULL_GAP = { mode = 3, min = 0, max = 10 },
+	BOOST_LEFT_PERCENT = { mode = 50, min = 30, max = 70 },
 	LEAVE_HP_PERCENT = 45,
 	PRAY_RETRY_MS = 600,
 	PRAYERS_OFF_MS = 6000,
@@ -129,6 +130,7 @@ type RunState = {
 	unreachable: { [number]: number },
 	restore_at: number,
 	full_gap: number,
+	boost_left_percent: number,
 	attacked_at: number,
 	target_alive: boolean,
 	catch_misses: number,
@@ -183,6 +185,7 @@ local S: RunState = {
 	unreachable = {},
 	restore_at = 0,
 	full_gap = 0,
+	boost_left_percent = CONST.BOOST_LEFT_PERCENT.mode,
 	attacked_at = 0,
 	target_alive = false,
 	catch_misses = 0,
@@ -278,7 +281,7 @@ function Read.boost(): Boost?
 				fresh[change.stat] = { level = level.real, real = level.real }
 				local outcome = Consumables.result(item.id, fresh)
 				local full = if outcome and outcome[change.stat] then outcome[change.stat].low - level.real else 0
-				if full > 0 and level.level - level.real < full / 2 then
+				if full > 0 and (level.level - level.real) * 100 < full * S.boost_left_percent then
 					return {
 						slot = item.slot,
 						option = (c :: Consumables.Consumable).option,
@@ -684,6 +687,7 @@ end
 function Game.reroll()
 	S.restore_at = Read.roll(CONST.RESTORE_AT)
 	S.full_gap = Read.roll(CONST.FULL_GAP)
+	S.boost_left_percent = Read.roll(CONST.BOOST_LEFT_PERCENT)
 end
 
 function Game.restored_by(action: () -> boolean): boolean

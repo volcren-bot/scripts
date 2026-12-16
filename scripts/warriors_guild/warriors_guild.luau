@@ -123,8 +123,8 @@ local CONST = {
 	ENGAGE_MS = 8000,
 	TAKE_MS = 3000,
 	BURY_MS = 2000,
-	EAT_AT = { 0.45, 0.6 },
-	BOOST_AT = { 1, 5 },
+	EAT_PERCENT = { mode = 52, min = 45, max = 60 },
+	BOOST_AT = { mode = 3, min = 1, max = 5 },
 	FLEE_HP = 20,
 }
 
@@ -653,13 +653,14 @@ function Game.setup()
 end
 
 function Game.roll_eat_at(): number
-	local lo, hi = CONST.EAT_AT[1], CONST.EAT_AT[2]
-	local at = math.floor(snap.max_hp * (lo + (hi - lo) * Random.float(0, 1)))
+	local range = CONST.EAT_PERCENT
+	local at = math.floor(snap.max_hp * Biometrics.random_mode_double(range.mode, range.min, range.max) / 100)
 	return math.min(at, snap.max_hp - CONST.FOOD.heal)
 end
 
 function Game.roll_boost_at(): number
-	return Random.int(CONST.BOOST_AT[1], CONST.BOOST_AT[2] + 1)
+	local range = CONST.BOOST_AT
+	return Biometrics.random_mode_integer(range.mode, range.min, range.max)
 end
 
 function Game.wait_change(read: () -> number, from: number, timeout_ms: number): boolean
