@@ -35,6 +35,22 @@
 			},
 			{
 				"kind": "label",
+				"text": "Loot",
+				"heading": 2
+			},
+			{
+				"id": "loot",
+				"kind": "loot_table",
+				"label": "Drop",
+				"npc": 13728,
+				"columns": [
+					{ "id": "take", "label": "Take", "color": "#9ece6a" },
+					{ "id": "leave", "label": "Leave", "color": "#f7768e" }
+				],
+				"default": { "worth": 400, "above": "take", "below": "leave" }
+			},
+			{
+				"kind": "label",
 				"text": "Stop conditions",
 				"heading": 2
 			},

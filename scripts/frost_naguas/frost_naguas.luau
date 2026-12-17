@@ -108,6 +108,7 @@ local CONFIG = {
 	equipment = nil :: EquipmentLayout.Layout?,
 	inventory = nil :: InventoryLayout.Layout?,
 	prayers = nil :: PrayerLayout.Layout?,
+	loot = {} :: { [string]: string },
 	timeouts = { idle_minutes = 5, max_failures = 4 },
 }
 
@@ -158,6 +159,7 @@ function Game.apply_settings(values: { [string]: any })
 	CONFIG.equipment = values.equipment
 	CONFIG.inventory = Read.with_moths(values.inventory)
 	CONFIG.prayers = values.prayers
+	CONFIG.loot = values.loot or {}
 end
 
 function Game.poll_settings()
@@ -363,11 +365,21 @@ function Read.low_hitpoints(): boolean
 	return hp ~= nil and max ~= nil and max > 0 and hp * 100 <= max * CONST.LEAVE_HP_PERCENT
 end
 
+function Read.pick(name: string): string?
+	local listed = string.gsub(name, "^scroll box", "clue scroll")
+	local row = string.gsub(listed, "[^a-z0-9]+", "_")
+	return CONFIG.loot[row]
+end
+
 function Read.ignored(item: GroundItem): boolean
 	if item.id == CONST.VIAL then
 		return true
 	end
 	local name = string.lower(item.name or "")
+	local pick = Read.pick(name)
+	if pick ~= nil then
+		return pick == "leave"
+	end
 	for _, skip in ipairs(CONST.SKIP_LOOT) do
 		if string.find(name, skip, 1, true) ~= nil then
 			return true
