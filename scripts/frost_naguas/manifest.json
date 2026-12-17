@@ -45,7 +45,8 @@
 				"npc": 13728,
 				"columns": [
 					{ "id": "take", "label": "Take", "color": "#9ece6a" },
-					{ "id": "leave", "label": "Leave", "color": "#f7768e" }
+					{ "id": "leave", "label": "Leave", "color": "#f7768e" },
+					{ "id": "alch", "label": "Alch", "color": "#7aa2f7" }
 				],
 				"default": { "worth": 400, "above": "take", "below": "leave" }
 			},

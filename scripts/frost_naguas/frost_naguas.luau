@@ -82,9 +82,9 @@ local CONST = {
 	VIAL = 229,
 	ALCH = {
 		spell = "High Level Alchemy",
-		items = { "Rune mace" } :: { number | string },
+		unlisted = { "rune mace" },
 		wait_ms = 3600,
-		pause_ms = 60000,
+		max_misses = 2,
 	},
 	SKIP_LOOT = { "talisman", "water rune" },
 	NOTABLE = { "pendant of ates (inert)", "glacial temotli" },
@@ -136,7 +136,7 @@ type RunState = {
 	target_alive: boolean,
 	catch_misses: number,
 	drank_at: number,
-	alch_paused_until: number,
+	alch_misses: { [number]: number },
 	dodged_at: number,
 	dead: { index: number, at: number },
 	skipped_loot: { [string]: number },
@@ -192,7 +192,7 @@ local S: RunState = {
 	target_alive = false,
 	catch_misses = 0,
 	drank_at = 0,
-	alch_paused_until = 0,
+	alch_misses = {},
 	dodged_at = 0,
 	dead = { index = -1, at = 0 },
 	skipped_loot = {},
@@ -406,6 +406,41 @@ function Read.partial_restores(): (number?, number?)
 	return nil, nil
 end
 
+function Read.in_layouts(id: number): boolean
+	local equipment, inventory = CONFIG.equipment, CONFIG.inventory
+	for _, slot in ipairs(if equipment then equipment.slots else {}) do
+		if slot.id == id then
+			return true
+		end
+	end
+	for _, slot in ipairs(if inventory then inventory.slots else {}) do
+		if slot.id == id or table.find(slot.ids, id) then
+			return true
+		end
+	end
+	return false
+end
+
+function Read.alchs(name: string): boolean
+	local pick = Read.pick(name)
+	if pick == nil then
+		return table.find(CONST.ALCH.unlisted, name) ~= nil
+	end
+	return pick == "alch"
+end
+
+function Read.alchable(): number?
+	for _, item in ipairs(Inventory.items() or {}) do
+		local wanted = Read.alchs(string.lower(item.name or ""))
+			and (S.alch_misses[item.id] or 0) < CONST.ALCH.max_misses
+			and not Read.in_layouts(item.id)
+		if wanted then
+			return if Magic.can_cast(CONST.ALCH.spell) then item.slot else nil
+		end
+	end
+	return nil
+end
+
 function Read.tidy(): Tidy?
 	if (Inventory.count(CONST.VIAL) or 0) > 0 then
 		return { kind = "vial" }
@@ -414,8 +449,8 @@ function Read.tidy(): Tidy?
 	if a ~= nil and b ~= nil then
 		return { kind = "combine", a = a, b = b }
 	end
-	local slot = Inventory.find(CONST.ALCH.items)
-	if slot ~= nil and time() >= S.alch_paused_until and Magic.can_cast(CONST.ALCH.spell) then
+	local slot = Read.alchable()
+	if slot ~= nil then
 		return { kind = "alch", slot = slot }
 	end
 	return nil
@@ -750,6 +785,32 @@ function Game.boost(): boolean
 	end, CONST.RESTORE_WAIT_MS)
 end
 
+function Game.alch(slot: number)
+	local item = Inventory.item(slot)
+	if item == nil then
+		return
+	end
+	local before = Inventory.count_ex(item.id) or 0
+	Log.log(NAME, `High alching {item.name or item.id}`)
+	local alched = Magic.cast(CONST.ALCH.spell)
+		and Inventory.click_slot(slot)
+		and Game.wait_until(function(): boolean
+			return (Inventory.count_ex(item.id) or 0) < before
+		end, CONST.ALCH.wait_ms)
+	S.attacked_at = 0
+	if alched then
+		S.alch_misses[item.id] = nil
+		return
+	end
+	S.alch_misses[item.id] = (S.alch_misses[item.id] or 0) + 1
+	if Magic.has_selected() then
+		Magic.deselect()
+	end
+	if S.alch_misses[item.id] >= CONST.ALCH.max_misses then
+		Log.log(NAME, `{item.name or item.id} can't be alched, banking it instead`)
+	end
+end
+
 function Game.tidy(): boolean
 	local tidy = Read.tidy()
 	if tidy == nil then
@@ -763,18 +824,8 @@ function Game.tidy(): boolean
 		Log.log(NAME, "Combining prayer restore doses")
 		return Inventory.combine_slots(tidy.a, tidy.b)
 	end
-	local item = Inventory.item(tidy.slot)
-	local before = Inventory.count(CONST.ALCH.items) or 0
-	Log.log(NAME, `High alching {item and item.name or "a drop"}`)
-	if not (Magic.cast(CONST.ALCH.spell) and Inventory.click_slot(tidy.slot)) then
-		Log.log(NAME, "The alch didn't go through, leaving it for a while")
-		S.alch_paused_until = time() + CONST.ALCH.pause_ms
-		return true
-	end
-	S.attacked_at = 0
-	return Game.wait_until(function(): boolean
-		return (Inventory.count(CONST.ALCH.items) or 0) < before
-	end, CONST.ALCH.wait_ms)
+	Game.alch(tidy.slot)
+	return true
 end
 
 function Game.wield_net(): boolean
