@@ -1336,7 +1336,7 @@ Handler.states = {
 	ATTACK = function()
 		local since_death = time() - S.dead.at
 		if since_death < CONST.DROP_WAIT_MS[1] then
-			sleep(math.max(0, math.floor(Random.int(CONST.DROP_WAIT_MS[1], CONST.DROP_WAIT_MS[2]) - since_death)))
+			sleep(math.max(0, Random.int(CONST.DROP_WAIT_MS[1], CONST.DROP_WAIT_MS[2]) - since_death))
 			return
 		end
 		local me = Read.position()
