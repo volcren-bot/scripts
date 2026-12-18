@@ -46,7 +46,7 @@ local Wornitems = require("@volcren/wornitems")
 type GroundItem = Host.GroundItem
 type Npc = Host.Npc
 
-local NAME = "Monster Killer"
+local NAME = "AIO Fighter"
 
 type Tile = Monster.Tile
 type Style = Monster.Style
@@ -1696,7 +1696,10 @@ function Game.protect_the_way()
 		return
 	end
 	local protected = table.clone(layout)
-	protected.prayers = table.clone(layout.prayers)
+	protected.prayers = {}
+	for _, key in ipairs(layout.prayers) do
+		table.insert(protected.prayers, key)
+	end
 	table.insert(protected.prayers, protection)
 	CONFIG.prayers = protected
 	Log.log(NAME, `Adding {prayer.name} to the prayers for the way there`)
