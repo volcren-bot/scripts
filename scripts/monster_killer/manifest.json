@@ -1,0 +1,393 @@
+{
+	"queueable": false,
+	"goals": [
+		{
+			"id": "kills",
+			"label": "Kills"
+		}
+	],
+	"finish_grace_minutes": 5,
+	"settings": {
+		"fields": [
+			{
+				"id": "monster",
+				"kind": "choice",
+				"label": "Monster",
+				"options": [
+					"Armoured zombie (Zemouregal's Base)",
+					"Warped creatures (Poison Waste Dungeon)"
+				],
+				"default": "Armoured zombie (Zemouregal's Base)"
+			},
+			{
+				"id": "warped_creature",
+				"kind": "choice",
+				"label": "Creature",
+				"options": [
+					"Warped tortoises",
+					"Warped terrorbirds"
+				],
+				"default": "Warped tortoises",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Warped creatures (Poison Waste Dungeon)"
+				}
+			},
+			{
+				"kind": "label",
+				"text": "Needs Defender of Varrock done.",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Armoured zombie (Zemouregal's Base)"
+				}
+			},
+			{
+				"kind": "label",
+				"text": "Needs The Path of Glouphrie done, 56 Slayer and a crystal chime in the inventory layout.",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Warped creatures (Poison Waste Dungeon)"
+				}
+			},
+			{
+				"kind": "label",
+				"text": "Earmuffs or a Slayer helmet halve the damage of their ranged attacks.",
+				"visible_when": [
+					{
+						"id": "monster",
+						"equals": "Warped creatures (Poison Waste Dungeon)"
+					},
+					{
+						"id": "warped_creature",
+						"equals": "Warped terrorbirds"
+					}
+				]
+			},
+			{
+				"id": "safespotting",
+				"kind": "check",
+				"label": "Safespotting",
+				"default": false,
+				"visible_when": {
+					"id": "monster",
+					"equals": "Warped creatures (Poison Waste Dungeon)"
+				}
+			},
+			{
+				"kind": "label",
+				"text": "Kills the two in the pillared room next to the terrorbirds, from the side they can't fit through to. Needs a ranged or magic weapon. The prayers are only used on the way there, past the terrorbirds, with Protect from Missiles added if they have no protection prayer.",
+				"visible_when": [
+					{
+						"id": "monster",
+						"equals": "Warped creatures (Poison Waste Dungeon)"
+					},
+					{
+						"id": "warped_creature",
+						"equals": "Warped tortoises"
+					},
+					{
+						"id": "safespotting",
+						"equals": true
+					}
+				]
+			},
+			{
+				"kind": "label",
+				"text": "Kills the two in the small room north of the second gate from a tile they can't reach. They shoot on the way there, so Protect from Missiles is added to the prayers if they have no protection prayer.",
+				"visible_when": [
+					{
+						"id": "monster",
+						"equals": "Warped creatures (Poison Waste Dungeon)"
+					},
+					{
+						"id": "warped_creature",
+						"equals": "Warped terrorbirds"
+					},
+					{
+						"id": "safespotting",
+						"equals": true
+					}
+				]
+			},
+			{
+				"kind": "label",
+				"text": "Gear",
+				"heading": 2
+			},
+			{
+				"id": "equipment_armoured_zombie",
+				"kind": "equipment",
+				"label": "Equipment",
+				"row": "layouts_armoured_zombie",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Armoured zombie (Zemouregal's Base)"
+				}
+			},
+			{
+				"id": "inventory_armoured_zombie",
+				"kind": "inventory",
+				"label": "Inventory",
+				"row": "layouts_armoured_zombie",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Armoured zombie (Zemouregal's Base)"
+				}
+			},
+			{
+				"id": "prayers_armoured_zombie",
+				"kind": "prayer",
+				"label": "Prayers",
+				"row": "layouts_armoured_zombie",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Armoured zombie (Zemouregal's Base)"
+				}
+			},
+			{
+				"id": "equipment_warped_tortoise",
+				"kind": "equipment",
+				"label": "Equipment",
+				"row": "layouts_warped_tortoise",
+				"visible_when": [
+					{
+						"id": "monster",
+						"equals": "Warped creatures (Poison Waste Dungeon)"
+					},
+					{
+						"id": "warped_creature",
+						"equals": "Warped tortoises"
+					}
+				]
+			},
+			{
+				"id": "inventory_warped_tortoise",
+				"kind": "inventory",
+				"label": "Inventory",
+				"row": "layouts_warped_tortoise",
+				"visible_when": [
+					{
+						"id": "monster",
+						"equals": "Warped creatures (Poison Waste Dungeon)"
+					},
+					{
+						"id": "warped_creature",
+						"equals": "Warped tortoises"
+					}
+				]
+			},
+			{
+				"id": "prayers_warped_tortoise",
+				"kind": "prayer",
+				"label": "Prayers",
+				"row": "layouts_warped_tortoise",
+				"visible_when": [
+					{
+						"id": "monster",
+						"equals": "Warped creatures (Poison Waste Dungeon)"
+					},
+					{
+						"id": "warped_creature",
+						"equals": "Warped tortoises"
+					}
+				]
+			},
+			{
+				"id": "equipment_warped_terrorbird",
+				"kind": "equipment",
+				"label": "Equipment",
+				"row": "layouts_warped_terrorbird",
+				"visible_when": [
+					{
+						"id": "monster",
+						"equals": "Warped creatures (Poison Waste Dungeon)"
+					},
+					{
+						"id": "warped_creature",
+						"equals": "Warped terrorbirds"
+					}
+				]
+			},
+			{
+				"id": "inventory_warped_terrorbird",
+				"kind": "inventory",
+				"label": "Inventory",
+				"row": "layouts_warped_terrorbird",
+				"visible_when": [
+					{
+						"id": "monster",
+						"equals": "Warped creatures (Poison Waste Dungeon)"
+					},
+					{
+						"id": "warped_creature",
+						"equals": "Warped terrorbirds"
+					}
+				]
+			},
+			{
+				"id": "prayers_warped_terrorbird",
+				"kind": "prayer",
+				"label": "Prayers",
+				"row": "layouts_warped_terrorbird",
+				"visible_when": [
+					{
+						"id": "monster",
+						"equals": "Warped creatures (Poison Waste Dungeon)"
+					},
+					{
+						"id": "warped_creature",
+						"equals": "Warped terrorbirds"
+					}
+				]
+			},
+			{
+				"id": "flick_prayers",
+				"kind": "check",
+				"label": "Flick the prayers (uses fewer prayer restores, clicks a lot more). Auto retaliate picks the fights, except while safespotting",
+				"default": false
+			},
+			{
+				"kind": "label",
+				"text": "Loot",
+				"heading": 2
+			},
+			{
+				"id": "loot_armoured_zombie",
+				"kind": "loot_table",
+				"label": "Drop",
+				"npc": 12720,
+				"columns": [
+					{
+						"id": "take",
+						"label": "Take",
+						"color": "#9ece6a"
+					},
+					{
+						"id": "leave",
+						"label": "Leave",
+						"color": "#f7768e"
+					},
+					{
+						"id": "alch",
+						"label": "Alch",
+						"color": "#7aa2f7"
+					}
+				],
+				"default": {
+					"worth": 1000,
+					"above": "take",
+					"below": "leave"
+				},
+				"visible_when": {
+					"id": "monster",
+					"equals": "Armoured zombie (Zemouregal's Base)"
+				}
+			},
+			{
+				"id": "loot_warped_tortoise",
+				"kind": "loot_table",
+				"label": "Drop",
+				"npc": 12490,
+				"columns": [
+					{
+						"id": "take",
+						"label": "Take",
+						"color": "#9ece6a"
+					},
+					{
+						"id": "leave",
+						"label": "Leave",
+						"color": "#f7768e"
+					},
+					{
+						"id": "alch",
+						"label": "Alch",
+						"color": "#7aa2f7"
+					}
+				],
+				"default": {
+					"worth": 1000,
+					"above": "take",
+					"below": "leave"
+				},
+				"visible_when": [
+					{
+						"id": "monster",
+						"equals": "Warped creatures (Poison Waste Dungeon)"
+					},
+					{
+						"id": "warped_creature",
+						"equals": "Warped tortoises"
+					}
+				]
+			},
+			{
+				"id": "loot_warped_terrorbird",
+				"kind": "loot_table",
+				"label": "Drop",
+				"npc": 12491,
+				"columns": [
+					{
+						"id": "take",
+						"label": "Take",
+						"color": "#9ece6a"
+					},
+					{
+						"id": "leave",
+						"label": "Leave",
+						"color": "#f7768e"
+					},
+					{
+						"id": "alch",
+						"label": "Alch",
+						"color": "#7aa2f7"
+					}
+				],
+				"default": {
+					"worth": 1000,
+					"above": "take",
+					"below": "leave"
+				},
+				"visible_when": [
+					{
+						"id": "monster",
+						"equals": "Warped creatures (Poison Waste Dungeon)"
+					},
+					{
+						"id": "warped_creature",
+						"equals": "Warped terrorbirds"
+					}
+				]
+			},
+			{
+				"kind": "label",
+				"text": "Stop conditions",
+				"heading": 2
+			},
+			{
+				"id": "max_kills",
+				"kind": "number",
+				"label": "Max kills (0 is unlimited)",
+				"stacked": true,
+				"default": 0,
+				"min": 0,
+				"max": 100000,
+				"integer": true
+			}
+		]
+	},
+	"announcements": {
+		"skills": [
+			"Attack",
+			"Strength",
+			"Defence",
+			"Ranged",
+			"Magic",
+			"Hitpoints"
+		],
+		"drops": [
+			28813,
+			28583
+		]
+	}
+}
