@@ -12,6 +12,7 @@ export type Leg = { area: Area, dangerous: boolean, always_pray: boolean?, onwar
 export type Safespot = {
 	room: Area,
 	stands: { Tile },
+	repel: { Tile }?,
 	lures: { Tile },
 	lane: Area?,
 	range: number,

@@ -607,10 +607,27 @@ function Read.shot_at(): boolean
 	return time() - S.shot_at < CONST.THREAT.calm_ms
 end
 
-function Read.prays_here(): boolean
+function Read.sheltered(): boolean
 	local safespot = CONFIG.safespot
-	local sheltered = safespot ~= nil and safespot.protection == nil and Read.inside()
-	return Read.needs_prayers() and (not sheltered or Read.shot_at())
+	return safespot ~= nil and safespot.protection == nil and Read.inside()
+end
+
+function Read.prays_here(): boolean
+	return Read.needs_prayers() and (not Read.sheltered() or Read.shot_at())
+end
+
+function Read.watched(tile: Tile): boolean
+	local safespot, shooters, grid = CONFIG.safespot, Read.monster().shooters, Read.cover()
+	if safespot == nil or safespot.protection ~= nil or shooters == nil or grid == nil then
+		return false
+	end
+	for _, npc in ipairs(Npcs.find(shooters) or {}) do
+		local from = CombatSafeSpot.nearest_tile(SafeSpot.chaser(npc, SafeSpot.size(npc)), tile)
+		if Npcs.distance(from, tile) <= CONST.THREAT.tiles and CombatSafeSpot.line_of_sight(grid, from, tile) then
+			return true
+		end
+	end
+	return false
 end
 
 function Read.quick_prayers_due(): boolean
@@ -785,7 +802,7 @@ function Read.stand_against(npc: Npc, me: Tile): Tile?
 		return nil
 	end
 	local stands: { [string]: Tile } = {}
-	for _, stand in ipairs(safespot.stands) do
+	for _, stand in ipairs(safespot.repel or safespot.stands) do
 		stands[`{stand.x},{stand.y}`] = stand
 	end
 	local radius = CONST.REPEL_TILES
@@ -1062,6 +1079,9 @@ function Read.loot_due(me: Tile): boolean
 	local best = Read.loot(me)
 	if best == nil then
 		S.loot_seen_at = nil
+		return false
+	end
+	if Read.watched(best) then
 		return false
 	end
 	if CONFIG.safespot == nil or not Read.covered(me) then
@@ -1923,7 +1943,7 @@ function Loop.supplies_state(): State?
 		if Read.restores_left() > Read.monster().reserve then
 			return "DRINK"
 		end
-		if Read.layout_has_restores() then
+		if Read.layout_has_restores() and not Read.sheltered() then
 			S.restock = "out of prayer restores"
 			return "LEAVE"
 		end
@@ -2031,7 +2051,7 @@ function Loop.area_state(me: Tile): State
 		Loop.watch_aggression(me)
 	end
 	local treasure = Read.loot(me)
-	if treasure ~= nil and Read.notable(treasure) then
+	if treasure ~= nil and Read.notable(treasure) and not Read.watched(treasure) then
 		return Loop.consumable_due() or (if Loop.prayers_due() then "PRAY" else "LOOT")
 	end
 	if S.restock then
