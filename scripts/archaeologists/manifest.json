@@ -1,0 +1,192 @@
+{
+	"queueable": false,
+	"goals": [
+		{
+			"id": "kills",
+			"label": "Kills"
+		}
+	],
+	"finish_grace_minutes": 3,
+	"settings": {
+		"fields": [
+			{
+				"id": "archaeologist",
+				"kind": "choice",
+				"label": "Archaeologist:",
+				"options": [
+					"Crazy",
+					"Deranged"
+				],
+				"default": "Deranged"
+			},
+			{
+				"kind": "label",
+				"text": "Fights from range with Protect from Missiles and runs from Learn to Read. Needs Bone Voyage, the House on the Hill mushtree, a digsite pendant and an axe for the swamp vine, and a ring of dueling to leave for Ferox Enclave.",
+				"visible_when": {
+					"id": "archaeologist",
+					"equals": "Deranged"
+				}
+			},
+			{
+				"kind": "label",
+				"text": "Fights from range with Protect from Missiles and runs from Rain of knowledge. Walks from Ferox Enclave with your transport settings, logs out when a player who can attack you shows up on the way, and walks back to Ferox Enclave to restock.",
+				"visible_when": {
+					"id": "archaeologist",
+					"equals": "Crazy"
+				}
+			},
+			{
+				"kind": "label",
+				"text": "Gear",
+				"heading": 2
+			},
+			{
+				"id": "equipment",
+				"kind": "equipment",
+				"label": "Equipment",
+				"row": "layouts"
+			},
+			{
+				"id": "inventory",
+				"kind": "inventory",
+				"label": "Inventory",
+				"row": "layouts"
+			},
+			{
+				"id": "prayers",
+				"kind": "prayer",
+				"label": "Prayers",
+				"locked": [
+					"protect_from_melee",
+					"protect_from_missiles",
+					"protect_from_magic"
+				],
+				"row": "layouts"
+			},
+			{
+				"id": "flick_prayers",
+				"kind": "check",
+				"label": "Flick the prayers (uses fewer prayer restores, clicks a lot more)",
+				"default": false
+			},
+			{
+				"kind": "label",
+				"text": "Loot",
+				"heading": 2
+			},
+			{
+				"id": "loot",
+				"kind": "loot_table",
+				"label": "Drop",
+				"npc": 7806,
+				"columns": [
+					{
+						"id": "take",
+						"label": "Take",
+						"color": "#9ece6a"
+					},
+					{
+						"id": "leave",
+						"label": "Leave",
+						"color": "#f7768e"
+					},
+					{
+						"id": "alch",
+						"label": "Alch",
+						"color": "#7aa2f7"
+					}
+				],
+				"default": {
+					"worth": 1000,
+					"above": "take",
+					"below": "leave"
+				},
+				"visible_when": {
+					"id": "archaeologist",
+					"equals": "Deranged"
+				}
+			},
+			{
+				"id": "crazy_loot",
+				"kind": "loot_table",
+				"label": "Drop",
+				"npc": 6618,
+				"columns": [
+					{
+						"id": "take",
+						"label": "Take",
+						"color": "#9ece6a"
+					},
+					{
+						"id": "leave",
+						"label": "Leave",
+						"color": "#f7768e"
+					},
+					{
+						"id": "alch",
+						"label": "Alch",
+						"color": "#7aa2f7"
+					}
+				],
+				"default": {
+					"worth": 1000,
+					"above": "take",
+					"below": "leave"
+				},
+				"visible_when": {
+					"id": "archaeologist",
+					"equals": "Crazy"
+				}
+			},
+			{
+				"kind": "label",
+				"text": "Deaths",
+				"heading": 2
+			},
+			{
+				"id": "max_grave_fee",
+				"kind": "number",
+				"label": "Most coins to pay for the grave",
+				"stacked": true,
+				"default": 500000,
+				"min": 0,
+				"max": 10000000,
+				"integer": true
+			},
+			{
+				"id": "max_deaths",
+				"kind": "number",
+				"label": "Stop after this many deaths",
+				"stacked": true,
+				"default": 3,
+				"min": 1,
+				"max": 100,
+				"integer": true
+			},
+			{
+				"kind": "label",
+				"text": "Stop conditions",
+				"heading": 2
+			},
+			{
+				"id": "max_kills",
+				"kind": "number",
+				"label": "Max kills (0 is unlimited)",
+				"stacked": true,
+				"default": 0,
+				"min": 0,
+				"max": 100000,
+				"integer": true
+			}
+		]
+	},
+	"announcements": {
+		"skills": [
+			"Magic",
+			"Hitpoints"
+		],
+		"drops": [
+			30895
+		]
+	}
+}

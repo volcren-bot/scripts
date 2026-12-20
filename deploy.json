@@ -1,4 +1,8 @@
 {
+  "archaeologists": {
+    "id": "ab643146-d8f4-4435-a842-9afcfa62c9cd",
+    "entry": "archaeologists.luau"
+  },
   "barronite_miner": {
     "id": "0737e56b-88ac-45b4-80e0-6f443619abb5",
     "entry": "barronite_miner.luau"
