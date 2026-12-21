@@ -695,6 +695,7 @@ function Route.walk(tile: Tile, near: number?, stop: (() -> boolean)?): boolean
 			near = near or 0,
 			plane = tile.plane,
 			transports = { exclude = BOSS.walk_exclude },
+			wilderness = BOSS.wilderness,
 			on_step = function(): boolean?
 				if stop and stop() then
 					return false
