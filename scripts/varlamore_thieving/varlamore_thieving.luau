@@ -542,15 +542,17 @@ function Game.prepare_layouts()
 	end
 end
 
-function Read.tile_near(c: Tile, r: number): Tile?
+function Read.tile_near(c: Tile, r: number): (Tile?, string?)
+	local problem: string? = nil
 	for _ = 1, CONST.SPOT_PICKS do
 		local tile = Random.tile_in_box(c.x - r, c.y - r, c.x + r, c.y + r)
-		local route = Walker.route(tile)
+		local route, why = Walker.route(tile)
 		if route and route.reached then
-			return tile
+			return tile, nil
 		end
+		problem = why or problem
 	end
-	return nil
+	return nil, problem
 end
 
 function Game.adopt_round()
@@ -585,8 +587,11 @@ function Game.walk_near(center: Tile, radius: number, place: string)
 	if me and me.plane == CONST.PLANE.GROUND and Walker.distance(me, center) <= radius then
 		return
 	end
-	local tile = Read.tile_near(center, radius)
+	local tile, problem = Read.tile_near(center, radius)
 	if tile == nil then
+		if problem then
+			error(`Couldn't find a way to the {place}: {problem}`, 0)
+		end
 		error(`No reachable tile near the {place}`, 0)
 	end
 	Log.log(NAME, `Walking to {tile.x}, {tile.y}`)
