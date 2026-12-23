@@ -71,6 +71,6 @@
 	},
 	"announcements": {
 		"skills": ["Attack", "Strength", "Defence", "Hitpoints", "Slayer"],
-		"drops": [29084]
+		"uniques": [29084]
 	}
 }
