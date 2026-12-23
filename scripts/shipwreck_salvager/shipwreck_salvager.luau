@@ -277,7 +277,7 @@ local CONFIG = {
 local SPOT: Spot
 local PORT: Port
 
-local stats = { sorted = 0, alched = 0, dropped = 0, trips = 0, failures = 0 }
+local stats = { salvage = 0, alched = 0, dropped = 0, trips = 0, failures = 0 }
 
 type RunState = {
 	finished: boolean,
@@ -292,6 +292,7 @@ type RunState = {
 	hold_capacity: number,
 	hold_read: boolean,
 	hold_read_at: number,
+	station: boolean?,
 	unloading: boolean,
 	filling: boolean,
 	refused: { [number]: boolean },
@@ -323,6 +324,7 @@ local S: RunState = {
 	hold_capacity = 0,
 	hold_read = false,
 	hold_read_at = 0,
+	station = nil,
 	unloading = false,
 	filling = false,
 	refused = {},
@@ -1195,8 +1197,7 @@ function Game.sort(): boolean
 	Show.render("station")
 	local station = Objects.nearest(CONST.STATION, Read.where() or { x = 0, y = 0 })
 	if station == nil then
-		S.blocked, S.finished = "the boat has no salvaging station", true
-		return Game.fail("No salvaging station on the boat")
+		return Game.fail("Couldn't find the salvaging station")
 	end
 	local before = Read.salvage()
 	local since = (Chat.last_message() or { uid = 0 }).uid
@@ -1218,13 +1219,33 @@ function Game.sort(): boolean
 		return now == 0 or time() - changed > CONST.SORT_STALL_MS
 	end, CONST.SORT_TIMEOUT_MS)
 	local sorted = before - Read.salvage()
-	stats.sorted += sorted
+	stats.salvage += sorted
 	for _, m in ipairs(Chat.new_messages(since) or {}) do
 		if string.find(m.text, CONST.CHAT.SORTED, 1, true) then
 			Log.log(NAME, Chat.clean(m.text))
 		end
 	end
 	return sorted > 0
+end
+
+function Game.drop_salvage(): boolean
+	S.hooking = false
+	Show.render(nil)
+	local before = Read.salvage()
+	Inventory.shift_drop(SPOT.kind.salvage)
+	local dropped = before - Read.salvage()
+	stats.salvage += dropped
+	return dropped > 0 or Game.fail("Couldn't drop the salvage")
+end
+
+function Game.clear_salvage(): boolean
+	if S.station == nil then
+		S.station = Objects.nearest(CONST.STATION, Read.where() or { x = 0, y = 0 }) ~= nil
+		if not S.station then
+			Log.log(NAME, "The boat has no salvaging station; dropping the salvage")
+		end
+	end
+	return if S.station then Game.sort() else Game.drop_salvage()
 end
 
 function Game.alch(slot: number, id: number): boolean
@@ -1246,7 +1267,7 @@ function Game.make_room(): boolean
 	end
 	for _, it in ipairs(Inventory.items() or {}) do
 		if Read.action(it.id, it.name) == "drop" then
-			return Inventory.drop(it.id) and Read.free() > 0
+			return Inventory.shift_drop(it.id) and Read.free() > 0
 		end
 	end
 	return false
@@ -1355,7 +1376,7 @@ function Game.process(slot: number, action: Action): boolean
 				table.insert(ids, it.id)
 			end
 		end
-		local ok = Inventory.drop(ids)
+		local ok = Inventory.shift_drop(ids)
 		if ok then
 			stats.dropped += #ids
 		end
@@ -1674,7 +1695,7 @@ function Game.unload(): boolean
 		return sailed
 	end
 	if Read.salvage() > 0 then
-		return Game.sort()
+		return Game.clear_salvage()
 	end
 	local slot, action = Read.pending()
 	if slot and action then
@@ -1755,7 +1776,7 @@ function Game.step(): boolean
 	local salvage = Read.salvage()
 	if salvage > 0 and (me == nil or Read.free() == 0) then
 		Game.man_hooks(hooks, if me then me.row else nil)
-		return if S.filling then Game.store_salvage() else Game.sort()
+		return if S.filling then Game.store_salvage() else Game.clear_salvage()
 	end
 	if not S.filling and Game.needs_bank() then
 		Log.log(NAME, `{Read.free()} free slots left; filling the cargo hold with salvage before banking`)
@@ -1912,9 +1933,6 @@ function Game.check_start(): string?
 		if #Read.hooks() == 0 then
 			return "your boat has no salvaging hook"
 		end
-		if Objects.nearest(CONST.STATION, Read.where() or { x = 0, y = 0 }) == nil then
-			return "your boat has no salvaging station"
-		end
 	end
 	Log.log(NAME, `Salvaging at {SPOT.name}`)
 	return nil
@@ -1998,13 +2016,17 @@ function Loop.watch_progress(s: ClientState)
 end
 
 function Loop.report_counters()
-	local key = `{stats.sorted}/{stats.alched}/{stats.trips}/{stats.failures}`
+	local key = `{stats.salvage}/{stats.alched}/{stats.trips}/{stats.failures}`
 	if key == S.counters_key then
 		return
 	end
 	S.counters_key = key
 	Host.report_counters({
-		{ id = "salvage", label = "Salvage sorted", value = stats.sorted },
+		{
+			id = "salvage",
+			label = if S.station == false then "Salvage dropped" else "Salvage sorted",
+			value = stats.salvage,
+		},
 		{ id = "alched", label = "Alched", value = stats.alched },
 		{ id = "trips", label = "Bank trips", value = stats.trips },
 		{ id = "failures", label = "Failures", value = stats.failures },

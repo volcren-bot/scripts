@@ -2,7 +2,7 @@
 	"goals": [
 		{
 			"id": "salvage",
-			"label": "Salvage sorted"
+			"label": "Salvage sorted or dropped"
 		}
 	],
 	"settings": {
