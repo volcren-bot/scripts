@@ -3,7 +3,7 @@ name: deploy
 on:
   push:
     branches: [main]
-    paths: ["scripts/**", "deploy.json", ".github/workflows/deploy.yml"]
+    paths: ["scripts/**", "quests/**", "deploy.json", ".github/workflows/deploy.yml"]
   workflow_dispatch:
 
 permissions:
@@ -50,8 +50,10 @@ jobs:
         run: |
           failed=""
           for dir in $(jq -r 'keys[]' deploy.json); do
-            if [ -d "scripts/$dir" ] && ! tools/lint.sh "scripts/$dir"; then
-              echo "::error::scripts/$dir failed the format check or lint, it won't be published"
+            folder="scripts/$dir"
+            if [[ "$dir" == quests/* ]]; then folder="$dir"; fi
+            if [ -d "$folder" ] && ! tools/lint.sh "$folder"; then
+              echo "::error::$folder failed the format check or lint, it won't be published"
               failed="$failed $dir"
             fi
           done
@@ -90,6 +92,7 @@ jobs:
             id="$(jq -r --arg d "$dir" '.[$d].id' deploy.json)"
             entry="$(jq -r --arg d "$dir" '.[$d].entry // empty' deploy.json)"
             folder="scripts/$dir"
+            if [[ "$dir" == quests/* ]]; then folder="$dir"; fi
             [ -d "$folder" ] || { echo "::error::$folder doesn't exist"; failed=1; continue; }
 
             if [ "$GITHUB_EVENT_NAME" = push ] && ! [[ "$BEFORE" =~ ^0+$ ]] \

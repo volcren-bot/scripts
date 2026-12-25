@@ -13,7 +13,7 @@ for arg in "$@"; do
 	*) dirs+=("$arg") ;;
 	esac
 done
-((${#dirs[@]})) || dirs=(scripts)
+((${#dirs[@]})) || dirs=(scripts quests)
 
 if ((fix)); then
 	stylua --config-path "$config" "${dirs[@]}"
