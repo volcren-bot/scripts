@@ -638,6 +638,10 @@ function Read.low_hitpoints(): boolean
 	return hp ~= nil and max ~= nil and hp * 100 <= max * CONST.LEAVE_HP_PERCENT
 end
 
+function Read.in_danger(): boolean
+	return Read.low_hitpoints() and not Prayer.is_on(CONST.PROTECT) and Player.in_combat()
+end
+
 function Read.my_index(): number?
 	local me = Players.me()
 	return me and me.index
@@ -1841,8 +1845,8 @@ function Loop.prison_state(me: Tile): State
 	Loop.watch_items()
 	Loop.check_room()
 	S.deliver = S.deliver and Read.owes_essence()
-	if Read.low_hitpoints() then
-		S.blocked, S.finished = "hitpoints fell low", true
+	if Read.in_danger() then
+		S.blocked, S.finished = "hitpoints fell low without Protect from Melee", true
 		return "LOADING"
 	end
 	local points = Prayer.points() or 0
