@@ -25,6 +25,7 @@ local Magic = require("@volcren/magic")
 local Mouse = require("@volcren/mouse")
 local Npcs = require("@volcren/npcs")
 local Objects = require("@volcren/objects")
+local Pets = require("@volcren/pets")
 local Player = require("@volcren/player")
 local Position = require("@volcren/position")
 local Random = require("@volcren/random")
@@ -77,6 +78,7 @@ local HOUSES: { House } = {
 }
 
 local CONST = {
+	PET = 20663,
 	REPORT = { counters_key = "" },
 	QUEST = "Children of the Sun",
 	MODE_HOUSES = "Pickpocket + Houses",
@@ -1509,6 +1511,7 @@ function Loop.run()
 	Game.setup()
 	S.last_progress_at, S.failures_in_row = time(), 0
 	Loop.hook_antiban_timeouts()
+	Pets.expect(CONST.PET)
 
 	while not S.finished do
 		if Handoff.finishing() then
@@ -1523,6 +1526,7 @@ function Loop.run()
 		end
 		close_stray()
 		Handler.states[state]()
+		Pets.check()
 
 		if S.antiban_ready then
 			Antiban.do_async_tasks("outside")

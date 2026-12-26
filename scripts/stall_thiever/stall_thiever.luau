@@ -22,6 +22,7 @@ local Logout = require("@volcren/logout")
 local Mouse = require("@volcren/mouse")
 local Npcs = require("@volcren/npcs")
 local Objects = require("@volcren/objects")
+local Pets = require("@volcren/pets")
 local Player = require("@volcren/player")
 local Players = require("@volcren/players")
 local Random = require("@volcren/random")
@@ -35,6 +36,7 @@ local Wornitems = require("@volcren/wornitems")
 local NAME = "Stall thiever"
 
 local CONST = {
+	PET = 20663,
 	REPORT = { counters_key = "" },
 	STALL = {
 		NAME = "Fruit Stall",
@@ -1629,6 +1631,7 @@ function Loop.run()
 	Game.setup()
 	S.last_progress_at, S.failures_in_row = time(), 0
 	Loop.hook_antiban_timeouts()
+	Pets.expect(CONST.PET)
 
 	while not S.finished do
 		local state: State = Loop.get_state()
@@ -1639,6 +1642,7 @@ function Loop.run()
 		close_stray(state == "BANK")
 		Loop.poll_settings()
 		Handler.states[state]()
+		Pets.check()
 
 		if CONFIG.antiban and S.antiban_ready then
 			Antiban.do_async_tasks("outside")

@@ -19,6 +19,7 @@ local Log = require("@volcren/log")
 local Login = require("@volcren/login")
 local Mouse = require("@volcren/mouse")
 local Objects = require("@volcren/objects")
+local Pets = require("@volcren/pets")
 local Player = require("@volcren/player")
 local Random = require("@volcren/random")
 local Stats = require("@volcren/stats")
@@ -31,6 +32,7 @@ local Wornitems = require("@volcren/wornitems")
 local NAME = "Volcanic ash miner"
 
 local CONST = {
+	PET = 13321,
 	REPORT = { counters_key = "" },
 	ASH = "Volcanic ash",
 	MIN_MINING = 22,
@@ -764,6 +766,7 @@ function Loop.run()
 	end
 	S.last_progress_at, S.failures_in_row = time(), 0
 	Loop.hook_antiban_timeouts()
+	Pets.expect(CONST.PET)
 
 	while not S.finished do
 		local state: State = Loop.get_state()
@@ -774,6 +777,7 @@ function Loop.run()
 		close_stray(state == "BANK")
 		Game.poll_settings()
 		Handler.states[state]()
+		Pets.check()
 
 		if CONFIG.antiban and S.antiban_ready then
 			Antiban.do_async_tasks("outside")

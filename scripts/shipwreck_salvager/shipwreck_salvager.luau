@@ -28,6 +28,7 @@ local Magic = require("@volcren/magic")
 local Make = require("@volcren/make")
 local Npcs = require("@volcren/npcs")
 local Objects = require("@volcren/objects")
+local Pets = require("@volcren/pets")
 local Player = require("@volcren/player")
 local Random = require("@volcren/random")
 local Sailing = require("@volcren/sailing")
@@ -79,6 +80,7 @@ type Site = { active: boolean, changed: number, worked: number? }
 type Park = { box: Corners, x: number, y: number, direction: number }
 
 local CONST = {
+	PET = 31283,
 	TILE = 128,
 	HOOK_RANGE = 8,
 	PARK_MARGIN = 1,
@@ -2089,6 +2091,7 @@ function Loop.run()
 	Antiban.on_start_task, Antiban.on_finish_task = Loop.antiban_began, Loop.antiban_ended
 	Antiban.on_start_break, Antiban.on_finish_break = Loop.antiban_began, Loop.antiban_ended
 	Antiban.on_start_sleep, Antiban.on_finish_sleep = Loop.antiban_began, Loop.antiban_ended
+	Pets.expect(CONST.PET)
 	while not S.finished do
 		if Handoff.finishing() then
 			break
@@ -2105,6 +2108,7 @@ function Loop.run()
 			break
 		end
 		Loop.step()
+		Pets.check()
 		Antiban.do_async_tasks("outside")
 		sleep(Random.int(60, 140))
 	end

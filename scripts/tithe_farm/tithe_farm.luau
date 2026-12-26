@@ -20,6 +20,7 @@ local Inventory = require("@volcren/inventory")
 local Log = require("@volcren/log")
 local Login = require("@volcren/login")
 local Objects = require("@volcren/objects")
+local Pets = require("@volcren/pets")
 local Player = require("@volcren/player")
 local Random = require("@volcren/random")
 local Stats = require("@volcren/stats")
@@ -58,6 +59,7 @@ local function build_route(patches: number): { Offset }
 end
 
 local CONST = {
+	PET = 20661,
 	REPORT = { counters_key = "" },
 	CROPS = {
 		{ name = "Logavano", level = 74 },
@@ -1577,6 +1579,7 @@ function Loop.run()
 	Loop.hook_antiban()
 
 	local last_logged = ""
+	Pets.expect(CONST.PET)
 	while not S.finished do
 		Game.poll_settings()
 		local state = Loop.get_state()
@@ -1591,6 +1594,7 @@ function Loop.run()
 		end
 		close_stray()
 		Handler.states[state]()
+		Pets.check()
 		sleep(Random.int(60, 140))
 	end
 	Loop.wrap_up()

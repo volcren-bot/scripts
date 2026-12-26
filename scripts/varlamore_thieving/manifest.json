@@ -182,5 +182,5 @@
       }
     ]
   },
-  "announcements": { "skills": ["Thieving"] }
+  "announcements": { "skills": ["Thieving"], "uniques": [20663] }
 }

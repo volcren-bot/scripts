@@ -19,6 +19,7 @@ local Login = require("@volcren/login")
 local LoginWorldSwitcher = require("@volcren/login_world_switcher")
 local Notify = require("@volcren/notify")
 local Objects = require("@volcren/objects")
+local Pets = require("@volcren/pets")
 local Player = require("@volcren/player")
 local Random = require("@volcren/random")
 local Stats = require("@volcren/stats")
@@ -32,6 +33,7 @@ local NAME = "Barronite miner"
 type Tier = { names: { string }, level: number, members: boolean }
 
 local CONST = {
+	PET = 13321,
 	REPORT = { counters_key = "" },
 	MIN_LEVEL = 14,
 	SHARDS = "Barronite shards",
@@ -849,6 +851,7 @@ function Loop.run()
 	Game.setup()
 	S.last_progress_at, S.failures_in_row = time(), 0
 	Loop.hook_antiban_timeouts()
+	Pets.expect(CONST.PET)
 
 	while not S.finished do
 		if Handoff.finishing() then
@@ -866,6 +869,7 @@ function Loop.run()
 			Loop.restore_tabs()
 		end
 		Handler.states[state]()
+		Pets.check()
 
 		Antiban.do_async_tasks("outside")
 		sleep(Random.int(60, 140))

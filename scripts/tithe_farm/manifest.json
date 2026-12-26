@@ -79,5 +79,5 @@
       }
     ]
   },
-  "announcements": { "skills": ["Farming"] }
+  "announcements": { "skills": ["Farming"], "uniques": [20661] }
 }
