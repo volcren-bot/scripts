@@ -417,11 +417,13 @@ function Game.walk_to(
 		return true
 	end
 	Log.log(NAME, `Walking to {label}`)
-	local target = {
+	local beside = {
 		x = goal.x + Random.int(-spread, spread + 1),
 		y = goal.y + Random.int(-spread, spread + 1),
 		plane = goal.plane,
 	}
+	local plan = Host.nav_plan(goal, beside, { climbs = false })
+	local target = if plan and plan.reached then beside else goal
 	local next_check = 0
 	local options: Walker.WalkOptions = {
 		near = 1,

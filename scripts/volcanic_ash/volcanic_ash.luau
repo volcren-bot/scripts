@@ -601,7 +601,7 @@ function Handler.await(tile: Host.Tile): Host.Loc?
 	local due = S.respawn[key]
 	Log.log(NAME, `Waiting for the pile at {tile.x}, {tile.y} ({due - Read.tick()} ticks)`)
 	if math.max(math.abs(tile.x - snap.me.x), math.abs(tile.y - snap.me.y)) > 2 then
-		local dx, dy = Random.int(-2, 2), Random.int(-2, 2)
+		local dx, dy = Random.int(-2, 3), Random.int(-2, 3)
 		if dx == 0 and dy == 0 then
 			dx = 1
 		end
