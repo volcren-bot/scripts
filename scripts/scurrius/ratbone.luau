@@ -1,6 +1,7 @@
 --!strict
 local Anvil = require("@volcren/anvil")
 local Bankmain = require("@volcren/bankmain")
+local Chat = require("@volcren/chat")
 local ChatOptions = require("@volcren/chat_options")
 local Host = require("@volcren/host")
 local Inventory = require("@volcren/inventory")
@@ -10,6 +11,7 @@ local Npcs = require("@volcren/npcs")
 local Objects = require("@volcren/objects")
 local Quests = require("@volcren/quests")
 local Random = require("@volcren/random")
+local Recharge = require("@volcren/recharge")
 local Shopmain = require("@volcren/shopmain")
 local Stats = require("@volcren/stats")
 local Varps = require("@volcren/varps")
@@ -41,6 +43,7 @@ export type Kind = {
 	anvil: boolean,
 	swing: number?,
 	base: number,
+	fuel: number?,
 	needs: { Need },
 }
 
@@ -89,6 +92,8 @@ local AUBURY: Shop = {
 local Ratbone = {}
 
 Ratbone.SPINE = 28798
+Ratbone.NOTHING = "Nothing"
+Ratbone.MISSING = "Every missing one"
 
 local KINDS: { [string]: Kind } = {
 	melee = {
@@ -123,6 +128,7 @@ local KINDS: { [string]: Kind } = {
 		tool_name = "chisel",
 		anvil = false,
 		base = 1391,
+		fuel = 562,
 		needs = {
 			{ id = 1391, name = "battlestaff", quantity = 1, budget = 8000, shop = ZAFF },
 			{ id = 562, name = "chaos runes", quantity = 1000, budget = 115000, shop = AUBURY },
@@ -130,6 +136,10 @@ local KINDS: { [string]: Kind } = {
 	},
 }
 
+local ORDER = { "melee", "ranged", "magic" }
+local ARROWS = { "bronze", "iron", "steel", "black", "mithril", "adamant", "rune", "amethyst" }
+local LOW_CHARGES = 1000
+local FULL_CHARGES = 2500
 local COINS = 995
 local LEVEL = 35
 local ALDO = "Historian Aldo"
@@ -163,6 +173,22 @@ function Ratbone.owns(kind: Kind): boolean
 	return Wornitems.is_wearing(kind.weapon) or held(kind.weapon) > 0 or banked(kind.weapon) > 0
 end
 
+function Ratbone.missing(choice: string): { Kind }
+	local missing: { Kind } = {}
+	for _, style in ipairs(ORDER) do
+		local kind = KINDS[style]
+		if (choice == Ratbone.MISSING or choice == kind.name) and not Ratbone.owns(kind) then
+			table.insert(missing, kind)
+		end
+	end
+	return missing
+end
+
+function Ratbone.fires(ammo: string): boolean
+	local metal = string.match(string.lower(ammo), "^(%a+) arrow")
+	return metal ~= nil and table.find(ARROWS, metal) ~= nil
+end
+
 function Ratbone.has_spine(): boolean
 	return held(Ratbone.SPINE) > 0 or banked(Ratbone.SPINE) > 0
 end
@@ -176,6 +202,13 @@ local function wait_for(done: () -> boolean, timeout_ms: number): boolean
 		Host.sleep(POLL_MS)
 	until Host.time() >= deadline
 	return false
+end
+
+local function empty_bag(): boolean
+	Bankmain.deposit_inventory()
+	return wait_for(function(): boolean
+		return Inventory.free_slots() == Inventory.SIZE
+	end, 2400)
 end
 
 local function take(id: number, quantity: number): boolean
@@ -325,7 +358,7 @@ function Ratbone.build(kind: Kind): (boolean, string?)
 	if banked(COINS) + held(COINS) < coins then
 		return false, `it costs about {coins} coins`
 	end
-	if not Bankmain.deposit_inventory() and (Inventory.free_slots() or 0) < Inventory.SIZE then
+	if not empty_bag() then
 		return false, "couldn't empty the inventory"
 	end
 	local packed = take(Ratbone.SPINE, 1)
@@ -353,13 +386,76 @@ function Ratbone.build(kind: Kind): (boolean, string?)
 	return pay_aldo(kind)
 end
 
-function Ratbone.swing(weapon: number): number?
+local function kind_of(weapon: number): Kind?
 	for _, kind in pairs(KINDS) do
 		if kind.weapon == weapon then
-			return kind.swing
+			return kind
 		end
 	end
 	return nil
+end
+
+function Ratbone.swing(weapon: number): number?
+	local kind = kind_of(weapon)
+	return if kind then kind.swing else nil
+end
+
+function Ratbone.charges(weapon: number): number?
+	local kind = kind_of(weapon)
+	if kind == nil or kind.fuel == nil or not Bankmain.close() then
+		return nil
+	end
+	return (Recharge.charges(Wornitems.WEAPON, true))
+end
+
+function Ratbone.is_low(charges: number?): boolean
+	return charges ~= nil and charges < LOW_CHARGES
+end
+
+local function load_fuel(weapon: number, fuel: number, amount: number): boolean
+	if not Inventory.combine(fuel, weapon) then
+		return false
+	end
+	local answered = false
+	return wait_for(function(): boolean
+		if held(fuel) == 0 then
+			return true
+		end
+		if not answered and Chat.find_query(Recharge.QUERY) then
+			answered = Chat.answer_query(Recharge.QUERY, tostring(amount), Recharge.QUERY_TIMEOUT_MS)
+		elseif ChatOptions.contains("Yes") then
+			ChatOptions.select("Yes")
+		elseif ChatOptions.contains_continue() then
+			ChatOptions.continue_chat()
+		end
+		return false
+	end, MAKE_MS)
+end
+
+function Ratbone.recharge(weapon: number, charges: number): string?
+	local kind = kind_of(weapon)
+	local fuel = if kind then kind.fuel else nil
+	if kind == nil or fuel == nil then
+		return nil
+	end
+	if not Bankmain.open() then
+		return "couldn't open a bank"
+	end
+	local amount = math.min(FULL_CHARGES - charges, banked(fuel) + held(fuel))
+	if amount <= 0 then
+		return if charges > 0 then nil else `the {kind.name} has no charges and the bank has no chaos runes`
+	end
+	Log.log(NAME, `Charging the {kind.name}: {charges} charges left, adding {amount}`)
+	if not empty_bag() or not take(fuel, amount) or not Bankmain.close() then
+		return "couldn't take the chaos runes out"
+	end
+	local off = Wornitems.remove(Wornitems.WEAPON)
+		and wait_for(function(): boolean
+			return held(weapon) > 0
+		end, 2400)
+	local loaded = off and load_fuel(weapon, fuel, amount)
+	Wornitems.wear(weapon)
+	return if loaded then nil else `the {kind.name} didn't take the chaos runes`
 end
 
 function Ratbone.worn(): number?

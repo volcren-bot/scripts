@@ -159,6 +159,7 @@ local CONFIG = {
 	public = false,
 	restore = Supplies.NONE,
 	ratbone = false,
+	ratbone_next = Ratbone.NOTHING,
 	picked_gear = nil :: EquipmentLayout.Layout?,
 	picked_special = nil :: EquipmentLayout.Layout?,
 	picked_bag = nil :: InventoryLayout.Layout?,
@@ -253,6 +254,8 @@ local S = {
 	range = 1,
 	ratbone_worn = nil :: number?,
 	ratbone_failed = false,
+	others_done = false,
+	others_failed = {} :: { [number]: boolean },
 	last_hp = 0,
 	skipped_loot = {} :: { [string]: number },
 	skip = {} :: { [string]: boolean },
@@ -632,6 +635,8 @@ function Game.apply_settings(values: { [string]: any })
 	CONFIG.public = values.room == "Public"
 	CONFIG.restore = values.restore or CONFIG.restore
 	CONFIG.ratbone = values.ratbone == true
+	CONFIG.ratbone_next = if CONFIG.ratbone then values.ratbone_next or Ratbone.NOTHING else Ratbone.NOTHING
+	S.others_done = CONFIG.ratbone_next == Ratbone.NOTHING
 	CONFIG.picked_gear = values.equipment
 	CONFIG.picked_special = values.special_equipment
 	CONFIG.picked_bag = values.inventory
@@ -1232,6 +1237,13 @@ function Game.take_each(items: { GroundItem }): string?
 	return nil
 end
 
+function Read.wants_spine(): boolean
+	if CONFIG.ratbone and S.ratbone_worn == nil and not S.ratbone_failed then
+		return true
+	end
+	return not S.others_done
+end
+
 function Game.report_drops(before: { [number]: number })
 	for id, had in pairs(before) do
 		local gained = (Inventory.count_ex(id) or 0) - had
@@ -1240,8 +1252,8 @@ function Game.report_drops(before: { [number]: number })
 			if id == Ratbone.SPINE then
 				stats.spines += gained
 				Log.log(NAME, "Got a Scurrius' spine!")
-				if CONFIG.ratbone and S.ratbone_worn == nil and not S.ratbone_failed then
-					S.restock = "a spine for the ratbone weapon"
+				if Read.wants_spine() then
+					S.restock = "a spine for a ratbone weapon"
 				end
 			end
 		end
@@ -1324,6 +1336,9 @@ function Game.wears_ratbone(): boolean
 	end
 	Log.log(NAME, "Already wearing the ratbone weapon")
 	S.ratbone_worn = weapon
+	if Ratbone.is_low(Ratbone.charges(weapon)) then
+		S.restock = "charging the ratbone weapon"
+	end
 	return Game.rebuild_layouts() == nil
 end
 
@@ -1337,8 +1352,11 @@ function Game.upgrade(): boolean
 	end
 	if kind.word == "bow" then
 		local ammo = Supplies.ammo(CONFIG.gear :: any)
-		if ammo == nil or string.find(string.lower(ammo), "arrow", 1, true) == nil then
-			Log.log(NAME, "The bone shortbow needs arrows in the equipment layout, keeping the usual weapon")
+		if ammo == nil or not Ratbone.fires(ammo) then
+			Log.log(
+				NAME,
+				"The bone shortbow needs arrows up to amethyst in the equipment layout, keeping the usual weapon"
+			)
 			S.ratbone_failed = true
 			return false
 		end
@@ -1362,6 +1380,50 @@ function Game.upgrade(): boolean
 		S.blocked, S.finished = problem, true
 	end
 	return true
+end
+
+function Game.make_other(): boolean
+	if S.others_done or not Bankmain.open() then
+		return false
+	end
+	local left: { Ratbone.Kind } = {}
+	for _, kind in ipairs(Ratbone.missing(CONFIG.ratbone_next)) do
+		if not S.others_failed[kind.weapon] then
+			table.insert(left, kind)
+		end
+	end
+	local kind = left[1]
+	if kind == nil then
+		S.others_done = true
+		return false
+	end
+	if not Ratbone.has_spine() then
+		return false
+	end
+	local built, why = Ratbone.build(kind)
+	if built then
+		Notify.message(`Made a {kind.name}`)
+	else
+		S.others_failed[kind.weapon] = true
+		Log.warn(NAME, `Couldn't get a {kind.name}: {why}`)
+	end
+	return true
+end
+
+function Game.keep_charged(): string?
+	local weapon = S.ratbone_worn
+	local charges = if weapon then Ratbone.charges(weapon) else nil
+	if weapon == nil or charges == nil or not Ratbone.is_low(charges) then
+		return nil
+	end
+	local why = Ratbone.recharge(weapon, charges)
+	if why and charges == 0 then
+		S.blocked, S.finished = why, true
+		return why
+	elseif why then
+		Log.warn(NAME, why)
+	end
+	return Game.wear_gear()
 end
 
 function Game.wear_gear(): string?
@@ -1405,6 +1467,13 @@ function Game.restock(): string?
 	Game.learn_weapon()
 	if Game.upgrade() then
 		return Game.wear_gear() or Game.restock()
+	end
+	if Game.make_other() then
+		return Game.restock()
+	end
+	why = Game.keep_charged()
+	if why then
+		return why
 	end
 	if not Bankmain.open() then
 		return "couldn't open a bank"
@@ -1937,6 +2006,8 @@ function Loop.setup()
 	Game.learn_weapon()
 	if CONFIG.ratbone and not Game.wears_ratbone() then
 		S.restock = "looking for a ratbone weapon"
+	elseif S.restock == nil and Read.wants_spine() and Inventory.contains(Ratbone.SPINE) then
+		S.restock = "a spine for a ratbone weapon"
 	end
 end
 

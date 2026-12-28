@@ -147,7 +147,32 @@
 			},
 			{
 				"kind": "label",
-				"text": "Uses the bone mace, shortbow or staff, whichever fits the attack style of your equipment layout. One you already own is used from the start; otherwise it is made when a spine drops. Your saved layout isn't changed. With level 35 Smithing, Fletching or Crafting and the tool in the bank it makes the weapon itself, otherwise it pays Historian Aldo 50,000 coins. Missing items are bought: a rune mace for 14,400 coins, a yew shortbow for 800 (needs Song of the Elves), or a battlestaff for 7,000 (needs most of What Lies Below) and up to 1,000 chaos runes for about 100,000. The bow needs arrows in the equipment layout.",
+				"text": "Uses the bone mace, shortbow or staff, whichever fits the attack style of your equipment layout. One you already own is used from the start; otherwise it is made when a spine drops. Your saved layout isn't changed. With level 35 Smithing, Fletching or Crafting and the tool in the bank it makes the weapon itself, otherwise it pays Historian Aldo 50,000 coins. Missing items are bought: a rune mace for 14,400 coins, a yew shortbow for 800 (needs Song of the Elves), or a battlestaff for 7,000 (needs most of What Lies Below) and up to 1,000 chaos runes for about 100,000. The bow needs arrows up to amethyst in the equipment layout. The staff is topped up to 2,500 chaos runes from the bank when it has fewer than 1,000 charges left.",
+				"visible_when": {
+					"id": "ratbone",
+					"equals": true
+				}
+			},
+			{
+				"id": "ratbone_next",
+				"kind": "choice",
+				"label": "Then use spines for:",
+				"options": [
+					"Nothing",
+					"Every missing one",
+					"Bone mace",
+					"Bone shortbow",
+					"Bone staff"
+				],
+				"default": "Nothing",
+				"visible_when": {
+					"id": "ratbone",
+					"equals": true
+				}
+			},
+			{
+				"kind": "label",
+				"text": "What to make from later spines once you have the weapon that fits your equipment. Weapons you already own are skipped, and new ones are banked. They cost the same as above.",
 				"visible_when": {
 					"id": "ratbone",
 					"equals": true
