@@ -1,0 +1,242 @@
+{
+	"queueable": true,
+	"goals": [
+		{
+			"id": "kills",
+			"label": "Kills"
+		}
+	],
+	"finish_grace_minutes": 8,
+	"settings": {
+		"fields": [
+			{
+				"kind": "label",
+				"text": "Kills Scurrius in the Varrock Sewers. It switches protection prayers, steps out of the falling bricks and teleports to Varrock or walks, whichever is quicker."
+			},
+			{
+				"id": "room",
+				"kind": "choice",
+				"label": "Room:",
+				"options": [
+					"Private",
+					"Public"
+				],
+				"default": "Private",
+				"row": "trip"
+			},
+			{
+				"id": "restore",
+				"kind": "choice",
+				"label": "Restore stats at:",
+				"options": [
+					"None",
+					"Ferox",
+					"House"
+				],
+				"default": "None",
+				"row": "trip"
+			},
+			{
+				"kind": "label",
+				"text": "None banks at the quickest bank and heals there.",
+				"visible_when": {
+					"id": "restore",
+					"equals": "None"
+				}
+			},
+			{
+				"kind": "label",
+				"text": "Ferox restores at the Ferox Enclave pool. Without a ring of dueling in your layouts, it takes one in place of a piece of food.",
+				"visible_when": {
+					"id": "restore",
+					"equals": "Ferox"
+				}
+			},
+			{
+				"kind": "label",
+				"text": "House restores at your house's pool. Runes missing for the house and Varrock teleports go in your rune pouch, or in place of food. If you can't cast them, it takes teleport tablets.",
+				"visible_when": {
+					"id": "restore",
+					"equals": "House"
+				}
+			},
+			{
+				"kind": "label",
+				"text": "Fight",
+				"heading": 2
+			},
+			{
+				"id": "ignore_rats_hp",
+				"kind": "number",
+				"label": "Ignore rats after HP:",
+				"default": 200,
+				"min": 0,
+				"max": 1500,
+				"integer": true
+			},
+			{
+				"kind": "label",
+				"text": "Kills the giant rats first until Scurrius has this many hitpoints left, then only attacks him. He has 500 in the private room and 1,500 in the public one, where 600 works like 200 does in the private one."
+			},
+			{
+				"id": "flick_offensive",
+				"kind": "check",
+				"label": "Flick offensive prayer",
+				"default": false
+			},
+			{
+				"kind": "label",
+				"text": "Turns the offensive prayer, such as Piety, on in the prayer tab only for your own attacks, which saves prayer points. It stays on while the script eats, drinks, loots, swaps gear or dodges. Only one is flicked: with several offensive prayers in the layout, the highest level one is flicked and the others stay on. Protection prayers always stay on."
+			},
+			{
+				"id": "mistakes",
+				"kind": "number",
+				"label": "Mistakes probability:",
+				"default": 5,
+				"min": 3,
+				"max": 10,
+				"integer": true
+			},
+			{
+				"kind": "label",
+				"text": "The chance, in percent, to slip up like a person would: not dodging a brick, not switching the protection prayer or switching to the wrong one, flicking a tick late, and pausing for a tick or two between rats with a ratbone weapon. With less than 70 hitpoints it makes no mistakes that can hurt."
+			},
+			{
+				"kind": "label",
+				"text": "Gear",
+				"heading": 2
+			},
+			{
+				"id": "equipment",
+				"kind": "equipment",
+				"label": "Equipment",
+				"row": "gear"
+			},
+			{
+				"id": "special_equipment",
+				"kind": "equipment",
+				"label": "Special attack equipment (optional)",
+				"row": "gear"
+			},
+			{
+				"id": "inventory",
+				"kind": "inventory",
+				"label": "Inventory",
+				"row": "carried"
+			},
+			{
+				"id": "prayers",
+				"kind": "prayer",
+				"label": "Prayers",
+				"locked": [
+					"protect_from_melee",
+					"protect_from_missiles",
+					"protect_from_magic"
+				],
+				"row": "carried"
+			},
+			{
+				"kind": "label",
+				"text": "The special attack equipment is worn whenever there is enough special attack energy. What it needs is taken in place of food when the inventory layout doesn't hold it."
+			},
+			{
+				"id": "ratbone",
+				"kind": "check",
+				"label": "Upgrade to a ratbone weapon",
+				"default": false
+			},
+			{
+				"kind": "label",
+				"text": "Uses the bone mace, shortbow or staff, whichever fits the attack style of your equipment layout. One you already own is used from the start; otherwise it is made when a spine drops. Your saved layout isn't changed. With level 35 Smithing, Fletching or Crafting and the tool in the bank it makes the weapon itself, otherwise it pays Historian Aldo 50,000 coins. Missing items are bought: a rune mace for 14,400 coins, a yew shortbow for 800 (needs Song of the Elves), or a battlestaff for 7,000 (needs most of What Lies Below) and up to 1,000 chaos runes for about 100,000. The bow needs arrows in the equipment layout.",
+				"visible_when": {
+					"id": "ratbone",
+					"equals": true
+				}
+			},
+			{
+				"kind": "label",
+				"text": "Loot",
+				"heading": 2
+			},
+			{
+				"id": "loot",
+				"kind": "loot_table",
+				"label": "Drop",
+				"npc": 7222,
+				"columns": [
+					{
+						"id": "take",
+						"label": "Take",
+						"color": "#9ece6a"
+					},
+					{
+						"id": "leave",
+						"label": "Leave",
+						"color": "#f7768e"
+					}
+				],
+				"default": {
+					"worth": 1000,
+					"above": "take",
+					"below": "leave"
+				}
+			},
+			{
+				"kind": "label",
+				"text": "Deaths",
+				"heading": 2
+			},
+			{
+				"id": "max_grave_fee",
+				"kind": "number",
+				"label": "Most coins to pay for the grave",
+				"stacked": true,
+				"default": 500000,
+				"min": 0,
+				"max": 10000000,
+				"integer": true
+			},
+			{
+				"id": "max_deaths",
+				"kind": "number",
+				"label": "Stop after this many deaths",
+				"stacked": true,
+				"default": 3,
+				"min": 1,
+				"max": 100,
+				"integer": true
+			},
+			{
+				"kind": "label",
+				"text": "Stop conditions",
+				"heading": 2
+			},
+			{
+				"id": "max_kills",
+				"kind": "number",
+				"label": "Max kills (0 is unlimited)",
+				"stacked": true,
+				"default": 0,
+				"min": 0,
+				"max": 100000,
+				"integer": true
+			}
+		]
+	},
+	"announcements": {
+		"skills": [
+			"Attack",
+			"Strength",
+			"Defence",
+			"Ranged",
+			"Magic",
+			"Hitpoints"
+		],
+		"uniques": [
+			28798,
+			10976,
+			10977,
+			28801
+		]
+	}
+}
