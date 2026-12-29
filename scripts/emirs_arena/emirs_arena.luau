@@ -10,25 +10,33 @@ type ClientState = Host.ClientState
 type Widget = Host.Widget
 local Antiban = require("@volcren/antiban")
 local AntibanTasks = require("@volcren/antiban_tasks")
+local Bankmain = require("@volcren/bankmain")
+local BankpinKeypad = require("@volcren/bankpin_keypad")
 local Biometrics = require("@volcren/biometrics")
+local Chat = require("@volcren/chat")
 local ChatOptions = require("@volcren/chat_options")
 local GameState = require("@volcren/game_state")
 local Handoff = require("@volcren/handoff")
+local Inventory = require("@volcren/inventory")
 local Log = require("@volcren/log")
 local Login = require("@volcren/login")
 local Minigames = require("@volcren/minigames")
 local Mouse = require("@volcren/mouse")
+local Npcs = require("@volcren/npcs")
 local Objects = require("@volcren/objects")
 local Players = require("@volcren/players")
 local Random = require("@volcren/random")
 local Toplevel = require("@volcren/toplevel")
 local Walker = require("@volcren/walker")
+local WelcomeScreen = require("@volcren/welcome_screen")
 local Widgets = require("@volcren/widgets")
 local WorldSwitcher = require("@volcren/worldswitcher")
 
 local Grouping = Minigames.Grouping
 
-local NAME = "Arena Points"
+local NAME = "Emir's Arena"
+
+type Reward = { id: string, name: string, cost: number, bundle: number, stacks: boolean }
 
 local CONST = {
 	VARBIT = {
@@ -64,23 +72,45 @@ local CONST = {
 	COUNTDOWN_MS = 45000,
 	EXIT_MS = 10000,
 	NEXT_BOX_MS = 3000,
-	UNDER_ATTACK_MS = 5000,
-	LINGER_MS = { 4000, 9000 },
+	QUIET_MS = { 6000, 10000 },
+	LINGER_MS = { 1500, 4000 },
+	SENT_OUT_MS = 15000,
 	STAY_MS = 6 * 60000,
 	POINTS_MS = 4000,
+	ARRIVE_MS = 10000,
+	MOVED_OUT_MS = { 1200, 2600 },
+	SETTLE_MS = 2500,
 	OPEN_MS = 8000,
 	EMPTY_ROUNDS = 2,
+	REWARDS = {
+		{ id = "scrolls", name = "Scroll of Imbuing", cost = 200, bundle = 1, stacks = false },
+		{ id = "sacks", name = "Blighted Surge sack", cost = 10, bundle = 50, stacks = true },
+	} :: { Reward },
+	SHOP = {
+		GROUP = 769,
+		FRAME = 1,
+		LIST = 3,
+		CONFIRM = 8,
+		KEEPER = "Mubariz",
+		TILE = { x = 3314, y = 3241, plane = 0 },
+		NEAR = 4,
+		BUY_MS = 4000,
+		HOW_MANY = "How many",
+		THINK_MS = { 400, 1000 },
+	},
 	REPORT = { counters_key = "" },
 }
 
 local Read, Game, Loop, Handler = {}, {}, {}, {}
 
 local CONFIG = {
-	goal = 200,
+	target = "Rewards",
+	points = 200,
+	wanted = { scrolls = 1, sacks = 0 } :: { [string]: number },
 	timeouts = { idle_minutes = 15, max_failures = 12 },
 }
 
-local stats = { rounds = 0, wins = 0, points = 0 }
+local stats = { rounds = 0, wins = 0, points = 0, bought = { scrolls = 0, sacks = 0 } :: { [string]: number } }
 
 type RunState = {
 	finished: boolean,
@@ -92,11 +122,14 @@ type RunState = {
 	round_points: number?,
 	entered_at: number?,
 	fight_began_at: number?,
+	over_at: number?,
 	attacked_at: number?,
+	quiet_ms: number,
 	hit_cycle: number,
 	linger_ms: number,
 	empty_rounds: number,
 	stay: boolean,
+	shopping: boolean,
 }
 
 local S: RunState = {
@@ -109,19 +142,36 @@ local S: RunState = {
 	round_points = nil,
 	entered_at = nil,
 	fight_began_at = nil,
+	over_at = nil,
 	attacked_at = nil,
+	quiet_ms = 0,
 	hit_cycle = -1,
 	linger_ms = 0,
 	empty_rounds = 0,
 	stay = false,
+	shopping = false,
 }
 
-type State = "LOADING" | "LOGIN" | "APPEARANCE" | "FIGHT" | "STAGING" | "INVITED" | "WAITING" | "SCORE" | "SIGN_UP"
+type State =
+	"LOADING"
+	| "LOGIN"
+	| "APPEARANCE"
+	| "FIGHT"
+	| "STAGING"
+	| "INVITED"
+	| "WAITING"
+	| "SCORE"
+	| "SIGN_UP"
+	| "SHOP"
 
 type Button = { group: number, child: number }
 
 function Game.apply_settings(values: { [string]: any })
-	CONFIG.goal = values.goal or CONFIG.goal
+	CONFIG.target = values.target or CONFIG.target
+	CONFIG.points = values.points or CONFIG.points
+	for _, reward in ipairs(CONST.REWARDS) do
+		CONFIG.wanted[reward.id] = values[reward.id] or CONFIG.wanted[reward.id]
+	end
 end
 
 function Game.poll_settings()
@@ -138,6 +188,54 @@ end
 
 function Read.points(): number
 	return Read.bit(CONST.VARBIT.POINTS)
+end
+
+function Read.left_to_buy(reward: Reward): number
+	if CONFIG.target == "Points" then
+		return 0
+	end
+	return math.max(0, math.ceil(CONFIG.wanted[reward.id] / reward.bundle) - stats.bought[reward.id])
+end
+
+function Read.next_reward(): Reward?
+	for _, reward in ipairs(CONST.REWARDS) do
+		if Read.left_to_buy(reward) > 0 then
+			return reward
+		end
+	end
+	return nil
+end
+
+function Read.points_needed(): number
+	if CONFIG.target == "Points" then
+		return CONFIG.points
+	end
+	local total = 0
+	for _, reward in ipairs(CONST.REWARDS) do
+		total += Read.left_to_buy(reward) * reward.cost
+	end
+	return total
+end
+
+function Read.slots_needed(): number
+	local slots = 0
+	for _, reward in ipairs(CONST.REWARDS) do
+		local left = Read.left_to_buy(reward)
+		slots += if reward.stacks then math.min(left, 1) else left
+	end
+	return slots
+end
+
+function Read.settled_points(): number
+	local points, since = Read.points(), time()
+	while time() - since < CONST.SETTLE_MS do
+		sleep(100)
+		local now = Read.points()
+		if now ~= points then
+			points, since = now, time()
+		end
+	end
+	return points
 end
 
 function Read.scene_loading(s: ClientState): boolean
@@ -170,6 +268,11 @@ function Read.near(name: string): Host.Loc?
 	return if me then Objects.nearest(name, me) else nil
 end
 
+function Read.keeper(): Host.Npc?
+	local me = Walker.position()
+	return if me then Npcs.nearest(CONST.SHOP.KEEPER, me) else nil
+end
+
 function Read.new_hit(me: Host.PlayerInfo): boolean
 	local latest = S.hit_cycle
 	for _, hit in ipairs((Host.player_hitsplats({ me.index }) or {})[me.index] or {}) do
@@ -191,10 +294,16 @@ function Read.under_attack(): boolean
 			attacked = true
 		end
 	end
+	local since = S.attacked_at
+	local fighting = since ~= nil and time() - since < S.quiet_ms
 	if attacked then
+		if not fighting then
+			Log.log(NAME, "Under attack, letting the opponent win")
+			S.quiet_ms = Random.int(CONST.QUIET_MS[1], CONST.QUIET_MS[2])
+		end
 		S.attacked_at = time()
 	end
-	return S.attacked_at ~= nil and time() - (S.attacked_at :: number) < CONST.UNDER_ATTACK_MS
+	return attacked or fighting
 end
 
 function Read.in_staging(): boolean
@@ -213,7 +322,7 @@ function Game.sign_in(): boolean
 end
 
 function Game.ensure_logged_in(s: ClientState): boolean
-	if s.game_state == GameState.LOGGED_IN and s.position ~= nil then
+	if s.game_state == GameState.LOGGED_IN and s.position ~= nil and not WelcomeScreen.is_open(s) then
 		return true
 	end
 	if Read.scene_loading(s) then
@@ -358,9 +467,6 @@ function Game.confirm_exit(moved: () -> boolean)
 			ChatOptions.select(option)
 		end
 	end
-	if moved() then
-		Log.log(NAME, "Out of the arena")
-	end
 end
 
 function Game.leave_group()
@@ -387,6 +493,120 @@ function Game.go_home()
 	end
 end
 
+function Read.shop_open(): boolean
+	return Toplevel.is_open(CONST.SHOP.GROUP)
+end
+
+function Read.reward_row(name: string): Widget?
+	for _, child in ipairs(widget_children(CONST.SHOP.GROUP, CONST.SHOP.LIST) or {}) do
+		if child.action == "Select" and not child.hidden and string.find(child.name or "", name, 1, true) then
+			return child
+		end
+	end
+	return nil
+end
+
+function Read.reward_selected(name: string): boolean
+	for _, child in ipairs(widget_children(CONST.SHOP.GROUP, CONST.SHOP.CONFIRM) or {}) do
+		if child.text == name then
+			return true
+		end
+	end
+	return false
+end
+
+function Game.make_room(): boolean
+	local free = Inventory.free_slots()
+	if free == nil or free >= Read.slots_needed() then
+		return free ~= nil
+	end
+	Log.log(NAME, "Banking the inventory to make room for the rewards")
+	if not Bankmain.open() then
+		return false
+	end
+	Random.sleep(CONST.SHOP.THINK_MS[1], CONST.SHOP.THINK_MS[2])
+	Bankmain.deposit_inventory()
+	local roomy = Widgets.wait_within(function(): boolean
+		return (Inventory.free_slots() or 0) >= Read.slots_needed()
+	end, CONST.SHOP.BUY_MS, 100)
+	Bankmain.close()
+	return roomy
+end
+
+function Game.open_shop(): (boolean, string?)
+	local shop = CONST.SHOP
+	if not BankpinKeypad.is_open() then
+		if not Walker.walk(shop.TILE, { near = shop.NEAR }) then
+			return false, "couldn't reach the reward shop"
+		end
+		local keeper = Read.keeper()
+		if keeper == nil or not Npcs.approach(keeper, "Trade") then
+			return false, "couldn't trade with Mubariz"
+		end
+		Widgets.wait_within(function(): boolean
+			return Read.shop_open() or BankpinKeypad.is_open()
+		end, CONST.OPEN_MS, 100)
+	end
+	if BankpinKeypad.is_open() then
+		local entered = BankpinKeypad.enter()
+		if entered ~= "entered" then
+			BankpinKeypad.close()
+			S.blocked, S.finished = `the reward shop asked for the bank PIN: {entered}`, true
+			return false, S.blocked
+		end
+	end
+	return Widgets.wait_within(Read.shop_open, CONST.OPEN_MS, 100), "the reward shop didn't open"
+end
+
+function Game.close_shop()
+	for _, child in ipairs(widget_children(CONST.SHOP.GROUP, CONST.SHOP.FRAME) or {}) do
+		if child.action == "Close" then
+			Mouse.click(child)
+			break
+		end
+	end
+	Widgets.wait_within(function(): boolean
+		return not Read.shop_open()
+	end, CONST.OPEN_MS, 100)
+end
+
+function Game.buy(reward: Reward): number
+	local shop = CONST.SHOP
+	if not Read.reward_selected(reward.name) then
+		local row = Read.reward_row(reward.name)
+		if row == nil then
+			return 0
+		end
+		Mouse.click(row)
+		if
+			not Widgets.wait_within(function(): boolean
+				return Read.reward_selected(reward.name)
+			end, shop.BUY_MS, 50)
+		then
+			return 0
+		end
+	end
+	Random.sleep(shop.THINK_MS[1], shop.THINK_MS[2])
+	local before = Read.points()
+	if not Game.press({ group = shop.GROUP, child = shop.CONFIRM }) then
+		return 0
+	end
+	local function paid(): boolean
+		return Read.points() < before
+	end
+	Widgets.wait_within(function(): boolean
+		return paid() or Chat.find_query(shop.HOW_MANY)
+	end, shop.BUY_MS, 50)
+	if Chat.find_query(shop.HOW_MANY) then
+		Random.sleep(shop.THINK_MS[1], shop.THINK_MS[2])
+		if not Chat.answer_query(shop.HOW_MANY, tostring(Read.left_to_buy(reward)), shop.BUY_MS) then
+			return 0
+		end
+	end
+	Widgets.wait_within(paid, shop.BUY_MS, 50)
+	return math.max(0, (before - Read.points()) // reward.cost)
+end
+
 function Game.setup()
 	while true do
 		local state = game_state()
@@ -400,7 +620,8 @@ function Game.setup()
 end
 
 function Loop.report_counters()
-	local key = `{stats.rounds}/{stats.wins}/{stats.points}`
+	local bought = stats.bought
+	local key = `{stats.rounds}/{stats.wins}/{stats.points}/{bought.scrolls}/{bought.sacks}`
 	if key == CONST.REPORT.counters_key then
 		return
 	end
@@ -409,6 +630,8 @@ function Loop.report_counters()
 		{ id = "points", label = "Points", value = stats.points },
 		{ id = "rounds", label = "Duels", value = stats.rounds },
 		{ id = "wins", label = "Wins", value = stats.wins, percent_of = "rounds" },
+		{ id = "scrolls", label = "Scrolls of Imbuing", value = bought.scrolls },
+		{ id = "sacks", label = "Blighted Surge sacks", value = bought.sacks * CONST.REWARDS[2].bundle },
 	})
 end
 
@@ -443,6 +666,9 @@ end
 
 function Loop.get_state(): State
 	local s = game_state()
+	if WelcomeScreen.is_open(s) then
+		return "LOGIN"
+	end
 	if not (s.game_state == GameState.LOGGED_IN and s.position ~= nil) then
 		return if Read.scene_loading(s) then "LOADING" else "LOGIN"
 	end
@@ -455,6 +681,8 @@ function Loop.get_state(): State
 		return "STAGING"
 	elseif S.round_points then
 		return "SCORE"
+	elseif S.shopping then
+		return "SHOP"
 	elseif Read.bit(CONST.VARBIT.FIGHT_WORLD) ~= 0 then
 		return "INVITED"
 	elseif Read.bit(CONST.VARBIT.GROUP) == CONST.SIGNED_UP then
@@ -477,9 +705,26 @@ Handler.states = {
 		Random.sleep(1200, 2000)
 	end,
 	SIGN_UP = function()
-		if Read.points() >= CONFIG.goal then
-			Log.log(NAME, `Reached {Read.points()} points`)
+		local buying = CONFIG.target == "Rewards"
+		if buying and Read.next_reward() == nil then
 			S.finished = true
+			return
+		end
+		if Read.points() >= Read.points_needed() then
+			local world = WorldSwitcher.current()
+			Game.go_home()
+			if S.blocked then
+				S.finished = true
+				return
+			end
+			if WorldSwitcher.current() ~= world then
+				return
+			end
+			local points = Read.settled_points()
+			if points >= Read.points_needed() then
+				Log.log(NAME, `Reached {points} points{if buying then ", enough for the rewards" else ""}`)
+				S.shopping, S.finished = buying, not buying
+			end
 			return
 		end
 		if Antiban.do_antiban() then
@@ -492,6 +737,37 @@ Handler.states = {
 		else
 			Game.failed(`Couldn't sign up: {why}`)
 		end
+	end,
+	SHOP = function()
+		local reward = Read.next_reward()
+		if reward == nil or Read.points() < reward.cost then
+			Game.close_shop()
+			S.shopping = false
+			return
+		end
+		if not Read.shop_open() then
+			if not Game.make_room() then
+				Game.failed("Couldn't make room for the rewards")
+				return
+			end
+			local opened, why = Game.open_shop()
+			if not opened then
+				Game.failed(`Couldn't open the reward shop: {why}`)
+				return
+			end
+			Random.sleep(CONST.SHOP.THINK_MS[1], CONST.SHOP.THINK_MS[2])
+		end
+		local bought = Game.buy(reward)
+		if bought == 0 then
+			Game.failed(`Couldn't buy {reward.name}`)
+			return
+		end
+		stats.bought[reward.id] += bought
+		S.last_progress_at, S.failures_in_row = time(), 0
+		Log.log(
+			NAME,
+			`Bought {bought * reward.bundle} x {reward.name}, {Read.left_to_buy(reward) * reward.bundle} to go`
+		)
 	end,
 	WAITING = function()
 		sleep(300)
@@ -506,7 +782,9 @@ Handler.states = {
 			Log.log(NAME, `Duel found on world {world}`)
 			if not WorldSwitcher.switch(world) then
 				Game.failed(`Couldn't hop to world {world}`)
+				return
 			end
+			Widgets.wait_within(Read.in_staging, CONST.ARRIVE_MS, 100)
 			return
 		end
 		local steps = Read.near(CONST.STAGING_STEPS)
@@ -523,7 +801,7 @@ Handler.states = {
 	end,
 	STAGING = function()
 		if S.round_points == nil then
-			S.round_points, S.fight_began_at = Read.points(), nil
+			S.round_points, S.fight_began_at = Read.settled_points(), nil
 		end
 		if Read.bit(CONST.VARBIT.READY) ~= 0 then
 			sleep(300)
@@ -566,6 +844,16 @@ Handler.states = {
 			sleep(200)
 			return
 		end
+		if S.fight_began_at and left == 0 and not outside then
+			if S.over_at == nil then
+				S.over_at = time()
+				Log.log(NAME, "The duel is over, waiting to be sent out")
+			end
+			if time() - (S.over_at :: number) < CONST.SENT_OUT_MS then
+				sleep(200)
+				return
+			end
+		end
 		if left > 0 then
 			if S.fight_began_at == nil then
 				S.fight_began_at, S.attacked_at = time(), nil
@@ -581,11 +869,15 @@ Handler.states = {
 		local way = if outside then CONST.WAY_OUT.OUTSIDE else CONST.WAY_OUT.INSIDE
 		local exit = Read.near(way.name)
 		if not Read.box_open() and (exit == nil or not Objects.approach(exit, way.option)) then
-			Random.sleep(400, 900)
+			if outside then
+				Game.failed("Couldn't use the portal out of the arena")
+			else
+				Random.sleep(400, 900)
+			end
 			return
 		end
 		Game.confirm_exit(function(): boolean
-			return Read.bit(CONST.VARBIT.IN_ARENA) ~= place
+			return Read.bit(CONST.VARBIT.IN_ARENA) ~= place or (left > 0 and Read.bit(CONST.VARBIT.FIGHT_TIME) == 0)
 		end)
 	end,
 	SCORE = function()
@@ -594,7 +886,8 @@ Handler.states = {
 			return Read.points() > before
 		end, CONST.POINTS_MS, 100)
 		local gained = Read.points() - before
-		S.round_points, S.entered_at = nil, nil
+		S.round_points, S.entered_at, S.over_at = nil, nil, nil
+		Random.sleep(CONST.MOVED_OUT_MS[1], CONST.MOVED_OUT_MS[2])
 		if S.fight_began_at == nil and gained == 0 then
 			Log.log(NAME, "The duel was called off")
 			return
@@ -606,7 +899,7 @@ Handler.states = {
 		if gained >= 16 then
 			stats.wins += 1
 		end
-		Log.log(NAME, `Duel {stats.rounds}: {gained} points, {Read.points()} of {CONFIG.goal}`)
+		Log.log(NAME, `Duel {stats.rounds}: {gained} points, {Read.points()} of {Read.points_needed()}`)
 		S.empty_rounds = if gained == 0 then S.empty_rounds + 1 else 0
 		if S.empty_rounds >= CONST.EMPTY_ROUNDS then
 			if S.stay then
@@ -642,18 +935,21 @@ function Loop.run()
 	Log.log(NAME, `{NAME} started`)
 	Game.setup()
 	S.last_progress_at, S.failures_in_row = time(), 0
+	if CONFIG.target == "Rewards" and Read.next_reward() == nil then
+		S.blocked, S.finished = "no rewards chosen to buy", true
+	end
 	Loop.hook_antiban_timeouts()
 
 	while not S.finished do
 		Game.poll_settings()
 		local state: State = Loop.get_state()
+		Loop.check_timeouts()
+		if S.finished then
+			break
+		end
 		if Loop.idle(state) then
 			if Handoff.finishing() then
 				Log.log(NAME, "The queue asked to wrap up")
-				break
-			end
-			Loop.check_timeouts()
-			if S.finished then
 				break
 			end
 			if Toplevel.has_interface() and not ChatOptions.contains(CONST.DUELS) then
