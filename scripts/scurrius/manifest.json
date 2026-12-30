@@ -207,6 +207,16 @@
 				}
 			},
 			{
+				"id": "use_supply_drops",
+				"kind": "check",
+				"label": "Use supply drops",
+				"default": false
+			},
+			{
+				"kind": "label",
+				"text": "Eats food and drinks potions the boss dropped, once picked up. Off, it only uses what your inventory layout holds and banks the rest."
+			},
+			{
 				"kind": "label",
 				"text": "Deaths",
 				"heading": 2

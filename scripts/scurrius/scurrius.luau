@@ -28,6 +28,7 @@ local Handoff = require("@volcren/handoff")
 local House = require("@volcren/house")
 local Inventory = require("@volcren/inventory")
 local InventoryLayout = require("@volcren/inventory_layout")
+local ItemData = require("@volcren/item_data")
 local Log = require("@volcren/log")
 local Login = require("@volcren/login")
 local Magic = require("@volcren/magic")
@@ -65,6 +66,7 @@ local CONST = {
 	LAST_PHASE = { 10694, 10696, 10706 },
 	RAT = "Giant rat",
 	PRIVATE = "Climb-through (private)",
+	SKIP_CONFIRM = "Yes, and don't ask again.",
 	PUBLIC = "Climb-through (normal)",
 	CONFIRM = "climb through the broken bars",
 	CROSS = "Cross",
@@ -109,7 +111,12 @@ local CONST = {
 	MIN_FOOD = 3,
 	LOOT_MIN_HP = 25,
 	MAX_FAILED_TAKES = 5,
+	WRAP_UP_TAKES = 20,
+	PRIZE_RETRY_MS = { 600, 1200 },
+	EMPTIES = { [10012] = true, [229] = true } :: { [number]: boolean },
 	MIN_PRAYER = 30,
+	KILL_MARGIN = 1.15,
+	KILL_LEARN = 0.3,
 	ATTACK_GAP_MS = 1800,
 	RETARGET_GAP_MS = 700,
 	STRUCK_TICKS = 3,
@@ -120,6 +127,7 @@ local CONST = {
 	EAT_GAP_MS = 1800,
 	DRINK_GAP_MS = 1800,
 	BOOST_GAP_MS = 4000,
+	PRAY_ATTEMPTS = 3,
 	PRAY_GAP_MS = 700,
 	DODGE_MOVE_MS = 1800,
 	HOLD_GAP_MS = 1200,
@@ -144,7 +152,13 @@ local CONST = {
 	POLL_MS = 40,
 }
 
-local MAIN_STAT = { melee = "Strength", ranged = "Ranged", magic = "Magic" } :: { [string]: string }
+type Reserve = { prayer: number, health: number }
+
+local BOOST_STATS = {
+	melee = { "Strength", "Attack" },
+	ranged = { "Ranged" },
+	magic = { "Magic" },
+} :: { [string]: { string } }
 
 local Read, Game, Fight, Grave, Loop, Handler = {}, {}, {}, {}, {}, {}
 
@@ -152,6 +166,7 @@ local CONFIG = {
 	max_kills = 0,
 	ignore_rats_hp = 200,
 	flick_offensive = false,
+	use_supply_drops = false,
 	mistakes = 5,
 	flicked = nil :: string?,
 	max_deaths = 3,
@@ -216,6 +231,9 @@ local S = {
 	last_xp = 0,
 	failures_in_row = 0,
 	failed_takes = 0,
+	trip_kills = 0,
+	supplies = nil :: Reserve?,
+	kill_cost = nil :: Reserve?,
 	restock = nil :: string?,
 	pool_tried = false,
 	recovering = false,
@@ -227,6 +245,7 @@ local S = {
 	ate_at = 0,
 	drank_at = 0,
 	boosted_at = 0,
+	pray_failures = 0,
 	attacked_at = 0,
 	attacked = -1,
 	hovered = -1,
@@ -298,10 +317,32 @@ function Read.is_food(id: number): boolean
 	return c ~= nil and c.option == "Eat" and Read.ids_raising("Hitpoints", 1)[id] == true
 end
 
+function Read.packed_items(): { number }
+	local ids: { number } = {}
+	local bag = CONFIG.picked_bag
+	for _, slot in ipairs(if bag then bag.slots else {}) do
+		table.insert(ids, slot.id)
+	end
+	return ids
+end
+
+function Read.packed(): { [Consumables.Consumable]: boolean }
+	local packed: { [Consumables.Consumable]: boolean } = {}
+	for _, id in ipairs(Read.packed_items()) do
+		local c = Consumables.get(id)
+		if c then
+			packed[c] = true
+		end
+	end
+	return packed
+end
+
 function Read.food(): (number?, number)
+	local packed = Read.packed()
 	local first: number?, count = nil, 0
 	for _, item in ipairs(Inventory.items() or {}) do
-		if Read.is_food(item.id) then
+		local c = Consumables.get(item.id)
+		if c and (packed[c] or CONFIG.use_supply_drops) and Read.is_food(item.id) then
 			first = first or item.slot
 			count += 1
 		end
@@ -310,10 +351,11 @@ function Read.food(): (number?, number)
 end
 
 function Read.fewest_doses(ids: { [number]: boolean }): (number?, string?)
+	local packed = Read.packed()
 	local best: number?, option: string?, least = nil, nil, math.huge
 	for _, item in ipairs(Inventory.items() or {}) do
 		local c = if ids[item.id] then Consumables.get(item.id) else nil
-		if c then
+		if c and (packed[c] or CONFIG.use_supply_drops) then
 			local doses = tonumber(string.match(item.name or "", "%((%d+)%)$")) or 1
 			if doses < least then
 				best, option, least = item.slot, c.option, doses
@@ -323,14 +365,65 @@ function Read.fewest_doses(ids: { [number]: boolean }): (number?, string?)
 	return best, option
 end
 
+function Read.reserve_of(stat: string, current: number, ids: { [number]: boolean }): number
+	local levels = Consumables.levels()
+	local level = if levels then levels[stat] else nil
+	if levels == nil or level == nil then
+		return current
+	end
+	level.level = 0
+	local packed = Read.packed()
+	local total = current
+	for _, item in ipairs(Inventory.items() or {}) do
+		local c = if ids[item.id] then Consumables.get(item.id) else nil
+		if c and (packed[c] or CONFIG.use_supply_drops) and (stat ~= "Hitpoints" or c.option == "Eat") then
+			local doses = tonumber(string.match(item.name or "", "%((%d+)%)$")) or 1
+			local result = Consumables.result(item.id, levels)
+			local outcome = if result then result[stat] else nil
+			total += if outcome then doses * outcome.low else 0
+		end
+	end
+	return total
+end
+
+function Read.reserve(): Reserve?
+	local hp, points = Player.hitpoints(), Prayer.points()
+	if hp == nil or points == nil or Inventory.items() == nil then
+		return nil
+	end
+	return {
+		prayer = Read.reserve_of("Prayer", points, Read.ids_raising("Prayer", 0)),
+		health = Read.reserve_of("Hitpoints", hp, Read.ids_raising("Hitpoints", 1)),
+	}
+end
+
+function Read.short_of_prayer(): string?
+	local cost, left = S.kill_cost, Read.reserve()
+	if S.trip_kills == 0 or cost == nil or left == nil or left.prayer >= cost.prayer * CONST.KILL_MARGIN then
+		return nil
+	end
+	local need = math.ceil(cost.prayer)
+	return `not enough prayer for another kill ({left.prayer} points left, a kill takes about {need})`
+end
+
+function Read.short_of_food(): string?
+	local cost, left = S.kill_cost, Read.reserve()
+	if S.trip_kills == 0 or cost == nil or left == nil then
+		return nil
+	elseif left.health - CONST.LEAVE_HP >= cost.health * CONST.KILL_MARGIN then
+		return nil
+	end
+	local need = math.ceil(cost.health)
+	return `not enough food for another kill ({left.health} hitpoints with food, a kill takes about {need})`
+end
+
 function Read.restore(): (number?, string?)
 	return Read.fewest_doses(Read.ids_raising("Prayer", 0))
 end
 
-function Read.boost(): (number?, string?)
-	local stat = MAIN_STAT[S.style or "melee"]
+function Read.boost_of(stat: string): (number?, string?)
 	local level, real = Stats.level(stat), Stats.real_level(stat)
-	if level == nil or real == nil or time() - S.boosted_at < CONST.BOOST_GAP_MS then
+	if level == nil or real == nil then
 		return nil, nil
 	end
 	local slot, option = Read.fewest_doses(Read.ids_raising(stat, real))
@@ -349,6 +442,19 @@ function Read.boost(): (number?, string?)
 		return nil, nil
 	end
 	return slot, option
+end
+
+function Read.boost(): (number?, string?)
+	if time() - S.boosted_at < CONST.BOOST_GAP_MS then
+		return nil, nil
+	end
+	for _, stat in ipairs(BOOST_STATS[S.style or "melee"]) do
+		local slot, option = Read.boost_of(stat)
+		if slot then
+			return slot, option
+		end
+	end
+	return nil, nil
 end
 
 function Read.boss(): Npc?
@@ -407,7 +513,48 @@ function Read.wanted(item: GroundItem): boolean
 	if item.id == Ratbone.SPINE and CONFIG.ratbone then
 		return true
 	end
-	return Read.pick(name) ~= "leave"
+	return Read.pick(name) ~= "leave" and not CONST.EMPTIES[item.id]
+end
+
+function Read.is_prize(id: number): boolean
+	return CONST.NOTABLE[id] == true
+end
+
+function Read.prize_left(): boolean
+	for _, item in ipairs(GroundItems.find() or {}) do
+		if Read.is_prize(item.id) and Read.wanted(item) then
+			return true
+		end
+	end
+	return false
+end
+
+function Read.value(item: GroundItem): number
+	return if Read.is_prize(item.id) then math.huge else (ItemData.price(item.id) or 0) * item.quantity
+end
+
+function Read.cheapest_to_drop(below: number): number?
+	local packed = Read.packed()
+	local slot: number?, least = nil, below
+	local supply: number?, supply_least = nil, math.huge
+	for _, item in ipairs(Inventory.items() or {}) do
+		if item.id == -1 or Read.is_prize(item.id) then
+			continue
+		end
+		local c = Consumables.get(item.id)
+		local price = ItemData.price(item.id) or 0
+		local value = price * item.quantity
+		if c and packed[c] then
+			if value < supply_least then
+				supply, supply_least = item.slot, value
+			end
+		elseif CONST.EMPTIES[item.id] then
+			return item.slot
+		elseif price > 0 and value < least and Read.pick(string.lower(item.name or "")) ~= nil then
+			slot, least = item.slot, value
+		end
+	end
+	return slot or (if below == math.huge then supply else nil)
 end
 
 function Read.loot_key(item: GroundItem): string
@@ -422,6 +569,9 @@ function Read.loot(me: Tile, skipped: boolean?): { GroundItem }
 		end
 	end
 	table.sort(out, function(a: GroundItem, b: GroundItem): boolean
+		if Read.is_prize(a.id) ~= Read.is_prize(b.id) then
+			return Read.is_prize(a.id)
+		end
 		return GroundItems.distance(a, me) < GroundItems.distance(b, me)
 	end)
 	return out
@@ -628,6 +778,7 @@ end
 function Game.apply_settings(values: { [string]: any })
 	CONFIG.max_kills = values.max_kills or CONFIG.max_kills
 	CONFIG.flick_offensive = values.flick_offensive == true
+	CONFIG.use_supply_drops = values.use_supply_drops == true
 	CONFIG.mistakes = math.clamp(values.mistakes or CONFIG.mistakes, CONST.MISTAKES_RANGE[1], CONST.MISTAKES_RANGE[2])
 	CONFIG.ignore_rats_hp = values.ignore_rats_hp or CONFIG.ignore_rats_hp
 	CONFIG.max_deaths = values.max_deaths or CONFIG.max_deaths
@@ -1043,7 +1194,7 @@ function Fight.must_hold(): boolean
 	return pulled ~= nil
 		and me ~= nil
 		and not pulled.dead
-		and not Fight.sweeps(me, pulled)
+		and not Arena.reaches(me, Arena.chaser(pulled), S.range)
 		and not Fight.stands_through(me)
 		and time() - S.dodged_at >= CONST.HOLD_GAP_MS
 		and not Fight.stepping()
@@ -1089,6 +1240,9 @@ function Fight.awaits_drop(): boolean
 end
 
 function Fight.loot_left(me: Tile): boolean
+	if Read.prize_left() then
+		return true
+	end
 	return S.restock ~= CONST.BAG_FULL and S.failed_takes < CONST.MAX_FAILED_TAKES and #Read.loot(me, true) > 0
 end
 
@@ -1175,7 +1329,7 @@ function Fight.action(me: Tile, foe: Npc?, target: Npc): State
 	end
 	local chaser = Arena.chaser(target)
 	local in_reach = Arena.reaches(me, chaser, S.range)
-	if target.dead or (Arena.landing(me) and not sweeps) or (bone_rat and time() < S.slow_until) then
+	if target.dead or (Arena.landing(me) and not in_reach) or (bone_rat and time() < S.slow_until) then
 		return "FIGHT"
 	end
 	if not in_reach and not bone_rat and next(bricks) ~= nil and Arena.near(me, target) then
@@ -1260,8 +1414,35 @@ function Game.report_drops(before: { [number]: number })
 	end
 end
 
+function Read.best_left(tile: GroundItem): number
+	local best = 0
+	for _, item in ipairs((Read.pile(tile))) do
+		best = math.max(best, Read.value(item))
+	end
+	return best
+end
+
+function Game.make_room(below: number): boolean
+	local slot = Read.cheapest_to_drop(below)
+	local item = if slot then Inventory.item(slot) else nil
+	if slot == nil or item == nil then
+		return false
+	end
+	Log.log(NAME, `Dropping {item.name or item.id} to make room for better loot`)
+	return Inventory.drop_slots({ slot })
+end
+
 function Game.loot(item: GroundItem)
 	local wanted, mixed = Read.pile(item)
+	local prize = Read.is_prize(item.id)
+	if prize then
+		wanted, mixed = { item }, true
+	elseif Read.food() == nil then
+		mixed = true
+		table.sort(wanted, function(a: GroundItem, b: GroundItem): boolean
+			return Read.value(a) > Read.value(b)
+		end)
+	end
 	local before: { [number]: number } = {}
 	for _, w in ipairs(wanted) do
 		before[w.id] = Inventory.count_ex(w.id) or 0
@@ -1281,12 +1462,20 @@ function Game.loot(item: GroundItem)
 			Game.wait_until(function(): boolean
 				return (Player.hitpoints() or 0) ~= hp or (Inventory.free_slots() or 0) > 0
 			end, CONST.EAT_GAP_MS)
+		elseif (prize or Read.food() == nil) and Game.make_room(Read.best_left(item)) then
+			S.failures_in_row = 0
+		elseif prize then
+			S.skipped_loot[Read.loot_key(item)] = time() + Random.int(CONST.PRIZE_RETRY_MS[1], CONST.PRIZE_RETRY_MS[2])
+		elseif Read.food() then
+			S.failures_in_row += 1
 		else
 			S.restock = CONST.BAG_FULL
 			for _, w in ipairs(wanted) do
 				S.skipped_loot[Read.loot_key(w)] = time() + CONST.PILE_COOLDOWN_MS
 			end
 		end
+	elseif prize then
+		S.skipped_loot[Read.loot_key(item)] = time() + Random.int(CONST.PRIZE_RETRY_MS[1], CONST.PRIZE_RETRY_MS[2])
 	else
 		S.skipped_loot[Read.loot_key(item)] = time() + Random.int(CONST.LOOT_RETRY_MS[1], CONST.LOOT_RETRY_MS[2])
 		S.failed_takes += 1
@@ -1455,7 +1644,7 @@ function Game.restock(): string?
 		return "couldn't open a bank"
 	end
 	if #BankRefill.needed() > 0 then
-		local _, why = BankRefill.refill()
+		local _, why = BankRefill.refill(Read.packed_items())
 		if why then
 			Log.log(NAME, `Couldn't restore fully at the bank: {why}`)
 		end
@@ -1520,11 +1709,28 @@ function Loop.on_death()
 	S.recovering = Game.wait_until(Gravestone.exists, CONST.GRAVE_APPEARS_MS)
 end
 
+function Loop.learn_kill_cost()
+	local before, now, cost = S.supplies, Read.reserve(), S.kill_cost
+	S.trip_kills += 1
+	S.supplies = now
+	if before == nil or now == nil then
+		return
+	end
+	local prayer, health = math.max(0, before.prayer - now.prayer), math.max(0, before.health - now.health)
+	S.kill_cost = if cost
+		then {
+			prayer = cost.prayer + (prayer - cost.prayer) * CONST.KILL_LEARN,
+			health = cost.health + (health - cost.health) * CONST.KILL_LEARN,
+		}
+		else { prayer = prayer, health = health }
+end
+
 function Loop.read_chat()
 	for _, m in ipairs(Chat.new_messages(S.chat_seen) or {}) do
 		S.chat_seen = m.uid
 		if string.find(m.text, CONST.KILL_TEXT, 1, true) then
 			stats.kills += 1
+			Loop.learn_kill_cost()
 			S.boss_dead_at, S.last_progress_at, S.failed_takes = time(), time(), 0
 			S.special_failed = false
 			table.clear(S.answers)
@@ -1574,7 +1780,7 @@ function Loop.between_kills(me: Tile): State
 	if Fight.awaits_drop() then
 		return "FIGHT"
 	end
-	if S.restock ~= CONST.BAG_FULL and #Read.loot(me) > 0 then
+	if (S.restock ~= CONST.BAG_FULL or Read.prize_left()) and #Read.loot(me) > 0 then
 		return "LOOT"
 	end
 	if Fight.loot_left(me) then
@@ -1596,6 +1802,14 @@ function Loop.between_kills(me: Tile): State
 	if S.restock then
 		return "LEAVE"
 	end
+	if (Prayer.points() or 0) < CONST.MIN_PRAYER and Read.restore() == nil then
+		S.restock = "low on prayer points"
+		return "LEAVE"
+	end
+	S.restock = Read.short_of_prayer()
+	if S.restock then
+		return "LEAVE"
+	end
 	local hp, max = Player.hitpoints()
 	local missing = (max or 0) - (hp or 0)
 	if missing >= CONST.PILE_MISSING and time() - S.pile_at >= CONST.PILE_COOLDOWN_MS then
@@ -1606,8 +1820,8 @@ function Loop.between_kills(me: Tile): State
 		S.restock = "low on food"
 		return "LEAVE"
 	end
-	if (Prayer.points() or 0) < CONST.MIN_PRAYER and Read.restore() == nil then
-		S.restock = "low on prayer points"
+	S.restock = Read.short_of_food()
+	if S.restock then
 		return "LEAVE"
 	end
 	return "WAIT"
@@ -1649,6 +1863,9 @@ function Loop.outside_state(me: Tile): State
 			return "BANK"
 		end
 		return if Gravestone.npc() then "GRAVE" else "GRAVE_TRAVEL"
+	end
+	if S.restock == nil and S.supplies ~= nil and Arena.before_water(me) then
+		return "CROSS"
 	end
 	if S.restock == nil and not Read.layouts_ready() then
 		S.restock = "getting the layouts"
@@ -1749,6 +1966,9 @@ Handler.states = {
 		end
 	end,
 	FEROX = function()
+		if Bankmain.is_open() and not Bankmain.close() then
+			return
+		end
 		if not Ferox.inside() and not (Transports.teleport_item(CONST.FEROX_RING)) then
 			S.pool_tried = true
 			Log.log(NAME, "Couldn't teleport to Ferox Enclave")
@@ -1792,7 +2012,7 @@ Handler.states = {
 		local entered = Game.wait_until(function(): boolean
 			local title = ChatOptions.title()
 			if title and string.find(string.lower(title), CONST.CONFIRM, 1, true) then
-				ChatOptions.select("Yes.")
+				ChatOptions.select(if ChatOptions.contains(CONST.SKIP_CONFIRM) then CONST.SKIP_CONFIRM else "Yes.")
 			end
 			Arena.forget()
 			local at = Read.position()
@@ -1801,6 +2021,7 @@ Handler.states = {
 				and (Arena.inside(at) or Arena.before_water(at))
 		end, CONST.ENTER_WAIT_MS)
 		S.last_hp, S.overhead, S.shot_tick = Player.hitpoints() or 0, CONST.MELEE, -1
+		S.trip_kills, S.supplies = 0, Read.reserve()
 		counted(entered)
 	end,
 	CROSS = function()
@@ -1846,8 +2067,15 @@ Handler.states = {
 	end,
 	PRAY = function()
 		S.prayed_at = time()
-		if not Prayer.activate(Fight.missing_prayers(false)) then
+		if Prayer.activate(Fight.missing_prayers(false)) then
+			S.pray_failures = 0
+			return
+		end
+		S.pray_failures += 1
+		if S.pray_failures >= CONST.PRAY_ATTEMPTS then
+			S.pray_failures = 0
 			S.skip["PRAY"] = true
+			Log.log(NAME, "Couldn't turn the offensive prayer on, fighting this one without it")
 		end
 	end,
 	WEAR_SPECIAL = function()
@@ -1934,6 +2162,7 @@ Handler.states = {
 	end,
 	WAIT = function()
 		S.skip = {}
+		S.supplies = Read.reserve()
 		S.last_progress_at = math.max(S.last_progress_at, S.boss_dead_at)
 		Pets.check()
 		Antiban.do_async_tasks("game")
@@ -1954,9 +2183,9 @@ end
 function Loop.wrap_up()
 	local me = Read.position()
 	if me and Arena.inside(me) then
-		for _ = 1, CONST.MAX_FAILED_TAKES do
-			local item = Read.loot(me)[1]
-			if item == nil or Read.boss() or S.restock == CONST.BAG_FULL then
+		for _ = 1, CONST.WRAP_UP_TAKES do
+			local item = Read.loot(me, Read.prize_left())[1]
+			if item == nil or Read.boss() or (S.restock == CONST.BAG_FULL and not Read.is_prize(item.id)) then
 				break
 			end
 			Game.loot(item)
