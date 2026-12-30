@@ -412,6 +412,15 @@ function Read.hooks(): { Hook }
 	return found
 end
 
+function Read.station(): Loc?
+	for _, loc in ipairs(Objects.find(CONST.STATION) or {}) do
+		if loc.view == nil then
+			return loc
+		end
+	end
+	return nil
+end
+
 function Read.wrecks(): { Wreck }
 	local found: { Wreck } = {}
 	local sea_view = if Sailing.is_aboard() then Sailing.MAIN_VIEW else nil
@@ -1049,7 +1058,7 @@ end
 
 function Show.next_loc(hooks: { Hook }): Loc?
 	if S.next == "station" then
-		return Objects.nearest(CONST.STATION, Read.where() or { x = 0, y = 0 })
+		return Read.station()
 	elseif S.next == "hold" then
 		return CargoHold.find()
 	elseif S.next == "hook" then
@@ -1197,7 +1206,7 @@ end
 function Game.sort(): boolean
 	S.hooking = false
 	Show.render("station")
-	local station = Objects.nearest(CONST.STATION, Read.where() or { x = 0, y = 0 })
+	local station = Read.station()
 	if station == nil then
 		return Game.fail("Couldn't find the salvaging station")
 	end
@@ -1242,7 +1251,7 @@ end
 
 function Game.clear_salvage(): boolean
 	if S.station == nil then
-		S.station = Objects.nearest(CONST.STATION, Read.where() or { x = 0, y = 0 }) ~= nil
+		S.station = Read.station() ~= nil
 		if not S.station then
 			Log.log(NAME, "The boat has no salvaging station; dropping the salvage")
 		end
@@ -1827,7 +1836,8 @@ function Game.step(): boolean
 		return Game.withdraw_salvage()
 	end
 	local player_hook = hooks[#hooks]
-	if me == nil and #hooks >= CONST.SLOOP_HOOK_ROWS and Read.free() > 0 then
+	local player_hooks = #hooks >= CONST.SLOOP_HOOK_ROWS or Read.crew_count() == 0
+	if me == nil and player_hook and player_hooks and Read.free() > 0 then
 		Game.man_hooks(hooks, player_hook.row)
 		return Game.deploy(player_hook)
 	end
