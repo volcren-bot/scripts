@@ -41,6 +41,7 @@ local StatsReport = require("@volcren/stats_report")
 local Toplevel = require("@volcren/toplevel")
 local Transports = require("@volcren/transports")
 local Walker = require("@volcren/walker")
+local WorldSwitcher = require("@volcren/worldswitcher")
 type GroundItem = Host.GroundItem
 type Npc = Host.Npc
 
@@ -60,6 +61,7 @@ type CombatArea = {
 	east: number,
 	south: number,
 }
+type Nearby = { total: number, idle: number, taken: number }
 type Pile = { x: number, y: number, plane: number, items: { GroundItem } }
 
 local CONST = {
@@ -169,7 +171,13 @@ local CONST = {
 	} :: { CombatArea },
 	COMBAT_LAYER = "combat areas",
 	LEASH = 3,
-	CALM = { tiles = 7, ms = { mode = 12000, min = 8000, max = 20000 } },
+	CALM = {
+		tiles = 7,
+		idle_ms = { mode = 37000, min = 30000, max = 45000 },
+		quiet_ms = { mode = 150000, min = 120000, max = 180000 },
+		max_moves = 9,
+	},
+	HOP_PLAYERS = 1200,
 	STUCK_MS = 6000,
 	TOP_UP_PERCENT = 50,
 	SPECIAL = { at = { mode = 85, min = 70, max = 100 }, max_misses = 3 },
@@ -227,8 +235,12 @@ type RunState = {
 	foe: number,
 	fought_at: number,
 	quiet_since: number,
-	calm_after: number,
+	quiet_after: number,
+	idle_since: number,
+	idle_after: number,
 	calm: boolean,
+	crowded: boolean,
+	moves: number,
 	deliver: boolean,
 	deliver_misses: number,
 	kept: { [number]: boolean },
@@ -278,8 +290,12 @@ local S: RunState = {
 	foe = -1,
 	fought_at = 0,
 	quiet_since = 0,
-	calm_after = CONST.CALM.ms.mode,
+	quiet_after = CONST.CALM.quiet_ms.mode,
+	idle_since = 0,
+	idle_after = CONST.CALM.idle_ms.mode,
 	calm = false,
+	crowded = false,
+	moves = 0,
 	deliver = false,
 	deliver_misses = 0,
 	kept = {},
@@ -322,6 +338,7 @@ type State =
 	| "RETALIATE"
 	| "SETTLE"
 	| "ENGAGE"
+	| "HOP"
 	| "WAIT"
 	| "FIGHT"
 
@@ -668,6 +685,22 @@ function Read.hunters(): { Npc }
 		end
 	end
 	return hunters
+end
+
+function Read.nearby(me: Tile): Nearby
+	local mine = Read.my_index()
+	local nearby: Nearby = { total = 0, idle = 0, taken = 0 }
+	for _, npc in ipairs(Npcs.find(CONST.NAGUA) or {}) do
+		if not npc.dead and not Read.dying(npc) and Npcs.distance(npc, me) <= CONST.CALM.tiles then
+			nearby.total += 1
+			if npc.interacting_player == -1 then
+				nearby.idle += 1
+			elseif mine ~= nil and npc.interacting_player ~= mine then
+				nearby.taken += 1
+			end
+		end
+	end
+	return nearby
 end
 
 function Read.opponent(): Npc?
@@ -1550,6 +1583,22 @@ function Game.deliver(): boolean
 	return handed
 end
 
+function Game.hop(): boolean
+	Log.log(NAME, "Other players have the naguas here, hopping to another world")
+	if not WorldSwitcher.open() then
+		return false
+	end
+	local current = WorldSwitcher.current()
+	local worlds: { number } = {}
+	for _, row in ipairs(WorldSwitcher.rows() or {}) do
+		local players = row.players or 0
+		if row.members and row.available and row.world ~= current and players > 0 and players <= CONST.HOP_PLAYERS then
+			table.insert(worlds, row.world)
+		end
+	end
+	return WorldSwitcher.random(worlds)
+end
+
 function Game.keep_inventory()
 	S.kept = {}
 	for _, item in ipairs(Inventory.items() or {}) do
@@ -1633,7 +1682,8 @@ function Game.setup()
 
 	Game.setup_antiban()
 	S.restore_at, S.spare_slots = Read.roll(CONST.RESTORE_AT), Read.roll(CONST.BREW.spare_slots)
-	S.calm_after, S.loot_lead = Read.roll(CONST.CALM.ms), Read.roll(CONST.LOOT_LEAD_MS)
+	S.quiet_after, S.idle_after = Read.roll(CONST.CALM.quiet_ms), Read.roll(CONST.CALM.idle_ms)
+	S.loot_lead = Read.roll(CONST.LOOT_LEAD_MS)
 	S.special_at = Read.roll(CONST.SPECIAL.at)
 	Game.keep_inventory()
 	local last = Chat.last_message()
@@ -1678,6 +1728,7 @@ function Loop.track_kill()
 	local foe = Player.attacking()
 	S.dead = { index = if foe then foe.index else -1, at = time() }
 	stats.kills += 1
+	S.moves = 0
 	S.last_progress_at, S.fought_at = time(), time()
 	Log.log(NAME, `Killed a sulphur nagua ({stats.kills} so far)`)
 end
@@ -1740,6 +1791,26 @@ function Loop.gear_state(): State?
 	return nil
 end
 
+function Loop.reset_quiet()
+	S.quiet_since, S.idle_since = 0, 0
+end
+
+function Loop.give_up_waiting(nearby: Nearby)
+	local waited = (time() - S.quiet_since) // 1000
+	Log.log(
+		NAME,
+		`Nothing has attacked for {waited} seconds: {nearby.total} naguas within {CONST.CALM.tiles} tiles, {nearby.idle} idle and {nearby.taken} on other players`
+	)
+	S.calm = true
+	S.quiet_after, S.idle_after = Read.roll(CONST.CALM.quiet_ms), Read.roll(CONST.CALM.idle_ms)
+	S.resets += 1
+	S.moves += 1
+	if S.moves <= CONST.CALM.max_moves then
+		S.last_progress_at = time()
+	end
+	Game.tally(S.resets <= #CONST.COMBAT_AREAS, "The naguas still don't attack after moving away")
+end
+
 function Loop.watch_naguas(me: Tile, area: CombatArea)
 	local now = time()
 	local foe = Read.fighting()
@@ -1751,23 +1822,27 @@ function Loop.watch_naguas(me: Tile, area: CombatArea)
 		S.fought_at = now
 	end
 	if hunted then
-		S.resets = 0
+		S.resets, S.crowded = 0, false
 	end
-	local idle = false
-	for _, npc in ipairs(Npcs.find(CONST.NAGUA) or {}) do
-		if npc.interacting_player == -1 and not Read.dying(npc) and Npcs.distance(npc, me) <= CONST.CALM.tiles then
-			idle = true
-		end
+	if hunted or foe or not S.settled or Read.outside(me, area) > CONST.LEASH then
+		Loop.reset_quiet()
+		return
 	end
-	if hunted or foe or not idle or not S.settled or Read.outside(me, area) > CONST.LEASH then
-		S.quiet_since = 0
-	elseif S.quiet_since == 0 then
+	local nearby = Read.nearby(me)
+	if not S.calm then
+		S.crowded = S.crowded or nearby.taken > 0
+	end
+	if S.quiet_since == 0 then
 		S.quiet_since = now
-	elseif not S.calm and now - S.quiet_since >= S.calm_after then
-		Log.log(NAME, "The naguas stopped attacking")
-		S.calm, S.calm_after = true, Read.roll(CONST.CALM.ms)
-		S.resets += 1
-		Game.tally(S.resets <= #CONST.COMBAT_AREAS, "The naguas still don't attack after moving away")
+	end
+	if nearby.idle == 0 then
+		S.idle_since = 0
+	elseif S.idle_since == 0 then
+		S.idle_since = now
+	end
+	local ignored = S.idle_since > 0 and now - S.idle_since >= S.idle_after
+	if not S.calm and (ignored or now - S.quiet_since >= S.quiet_after) then
+		Loop.give_up_waiting(nearby)
 	end
 end
 
@@ -1800,7 +1875,8 @@ function Loop.switch_area(): boolean
 		return false
 	end
 	Log.log(NAME, "Moving to another combat area")
-	S.area, S.spot, S.quiet_since, S.calm = others[Random.int(1, #others)], nil, 0, false
+	S.area, S.spot, S.calm = others[Random.int(1, #others)], nil, false
+	Loop.reset_quiet()
 	return true
 end
 
@@ -1893,6 +1969,8 @@ function Loop.prison_state(me: Tile): State
 			return Loop.go("grove")
 		elseif not S.deliver and Loop.switch_area() then
 			return "WAIT"
+		elseif not S.deliver and S.crowded then
+			return "HOP"
 		end
 		return Loop.go("shrine")
 	end
@@ -1931,7 +2009,8 @@ function Loop.get_state(): State
 	if me ~= nil and region == "prison" then
 		return Loop.prison_state(me)
 	end
-	S.area, S.spot, S.quiet_since, S.fought_at = nil, nil, 0, time()
+	S.area, S.spot, S.fought_at = nil, nil, time()
+	Loop.reset_quiet()
 	S.returning = S.calm
 	if Prayer.is_any_active() then
 		return "UNPRAY"
@@ -2058,6 +2137,16 @@ Handler.states = {
 	ENGAGE = function()
 		Log.log(NAME, "A nagua is after us but hasn't reached us, attacking it")
 		Game.tally(Game.engage(), "Couldn't attack the sulphur nagua")
+	end,
+	HOP = function()
+		local hopped = Game.hop()
+		S.crowded = false
+		if hopped then
+			Log.log(NAME, `Hopped to world {WorldSwitcher.current() or "?"}`)
+			S.spot, S.calm, S.resets = nil, false, 0
+			Loop.reset_quiet()
+		end
+		Game.tally(hopped, "Couldn't hop to another world")
 	end,
 	WAIT = function()
 		if not Antiban.do_antiban(true, false, false) then
