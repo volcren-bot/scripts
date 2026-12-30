@@ -31,6 +31,10 @@
     "id": "f0e472ac-b20f-45eb-ac84-69e19d03dfc2",
     "entry": "glassblower.luau"
   },
+  "quests/the_birds_and_the_wasps": {
+    "id": "4d6e2e18-88c0-4871-bd7f-38347b888c3c",
+    "entry": "the_birds_and_the_wasps.luau"
+  },
   "scurrius": {
     "id": "726df687-3ba8-411e-b246-4ae60e5ecea9",
     "entry": "scurrius.luau"

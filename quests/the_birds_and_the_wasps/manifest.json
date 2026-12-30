@@ -1,0 +1,12 @@
+{
+	"queueable": true,
+	"finish_grace_minutes": 5,
+	"settings": {
+		"fields": [
+			{
+				"kind": "label",
+				"text": "Completes The Birds and the Wasps from any stage. Needs a members world and nothing else: every item comes from the quest itself."
+			}
+		]
+	}
+}
