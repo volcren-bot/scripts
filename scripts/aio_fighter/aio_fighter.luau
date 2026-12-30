@@ -4,25 +4,36 @@ local game_state = Host.game_state
 local sleep = Host.sleep
 local time = Host.time
 type ClientState = Host.ClientState
+local AberrantSpectre = require("./aberrant_spectre")
 local Antiban = require("@volcren/antiban")
 local AntibanTasks = require("@volcren/antiban_tasks")
 local ArmouredZombie = require("./armoured_zombie")
+local BankRefill = require("@volcren/bank_refill")
 local Bankmain = require("@volcren/bankmain")
 local Biometrics = require("@volcren/biometrics")
+local BlackDemon = require("./black_demon")
+local Bloodveld = require("./bloodveld")
+local CaveHorror = require("./cave_horror")
 local Chat = require("@volcren/chat")
+local ChatOptions = require("@volcren/chat_options")
 local ChatTabs = require("@volcren/chat_tabs")
+local Chatbox = require("@volcren/chatbox")
 local Combat = require("@volcren/combat")
 local CombatSafeSpot = require("@volcren/combat_safespot")
 local Consumables = require("@volcren/consumables")
+local DebugDraw = require("@volcren/debug_draw")
 local EquipmentLayout = require("@volcren/equipment_layout")
+local FireGiant = require("./fire_giant")
 local GameState = require("@volcren/game_state")
 local GroundItems = require("@volcren/ground_items")
 local Handoff = require("@volcren/handoff")
+local Hellhound = require("./hellhound")
 local Inventory = require("@volcren/inventory")
 local InventoryLayout = require("@volcren/inventory_layout")
 local ItemData = require("@volcren/item_data")
 local Log = require("@volcren/log")
 local Login = require("@volcren/login")
+local Loot = require("@volcren/loot")
 local Magic = require("@volcren/magic")
 local Monster = require("./monster")
 local Notify = require("@volcren/notify")
@@ -40,8 +51,10 @@ local SafeSpot = require("@volcren/safespot")
 local Stats = require("@volcren/stats")
 local StatsReport = require("@volcren/stats_report")
 local Toplevel = require("@volcren/toplevel")
+local Varps = require("@volcren/varps")
 local Walker = require("@volcren/walker")
 local WarpedCreatures = require("./warped_creatures")
+local WorldSwitcher = require("@volcren/worldswitcher")
 local Wornitems = require("@volcren/wornitems")
 type GroundItem = Host.GroundItem
 type Npc = Host.Npc
@@ -57,7 +70,17 @@ type Leg = Monster.Leg
 type Area = Monster.Area
 type Range = { mode: number, min: number, max: number }
 
-local MONSTERS: { Monster } = { ArmouredZombie, WarpedCreatures.tortoise, WarpedCreatures.terrorbird }
+local MONSTERS: { Monster } = {
+	ArmouredZombie,
+	WarpedCreatures.tortoise,
+	WarpedCreatures.terrorbird,
+	Hellhound,
+	FireGiant,
+	Bloodveld,
+	AberrantSpectre,
+	BlackDemon,
+	CaveHorror,
+}
 
 local CONST = {
 	REPORT = { counters_key = "" },
@@ -71,6 +94,23 @@ local CONST = {
 	RESTORE_AT = { mode = 20, min = 16, max = 28 },
 	BOOST_LEFT_PERCENT = { mode = 50, min = 30, max = 70 },
 	UNLISTED_WORTH = 1000,
+	STACK_WORTH = 300,
+	SKIPPED_SEEDS = { "potato seed", "cabbage seed", "tomato seed", "strawberry seed", "sweetcorn seed" },
+	ALCH_WORTH = 1000,
+	CONTAINERS = {
+		{ holds = "^grimy ", items = { "Open silklined herb sack", "Open herb sack" } },
+		{ holds = " seed$", items = { "Open seed box" } },
+		{ holds = "^uncut ", items = { "Open gem bag" } },
+		{ holds = "^ensouled ", items = { "Soul bearer" } },
+	} :: { { holds: string, items: { number | string } } },
+	BEARER = {
+		item = "Soul bearer",
+		option = "Fill",
+		holds = "^ensouled ",
+		confirm = "Yes, bank all ensouled heads.",
+		wait_ms = 5000,
+		max_misses = 3,
+	},
 	AMMO_SLOTS = { 3, 13 },
 	AMMO_TILES = 4,
 	ALCH = { spell = "High Level Alchemy", wait_ms = 3600, max_misses = 2 },
@@ -87,17 +127,23 @@ local CONST = {
 	},
 	OPEN_HERB_SACKS = { "Open silklined herb sack", "Open herb sack" } :: { number | string },
 	CLOSED_HERB_SACKS = { "Silklined herb sack", "Herb sack" } :: { number | string },
+	BOXES = { "Open seed box", "Open gem bag" } :: { number | string },
 	GRIMY = "^grimy ",
 	SACK_MS = 2400,
 	EMPTY_PAUSE_MS = { 300, 700 },
 	DEATH_TEXT = "Oh dear, you are dead",
+	NOT_OURS = { text = "you can't take items that other players", skip_ms = 180000 },
 	SPOT_NEAR = 2,
 	LEASH = 4,
 	ROUTED = 6,
 	CALM = { tiles = 3, ms = 6000 },
+	QUIET = { ms = 60000, kills = 3, engage_ms = 8000 },
 	FLICK_MS = 10000,
 	RETALIATE_MS = 8000,
 	CROSS_MS = 8000,
+	LOCAL_BANK = { tiles = 200, near = 4 },
+	TALK_ACROSS_MS = 60000,
+	TALK_PAUSE_MS = { 200, 600 },
 	CROSSED_TILES = 30,
 	LOW_AMMO = 100,
 	STACK_LEFT = 0.2,
@@ -110,6 +156,29 @@ local CONST = {
 	STRAY_MS = 8000,
 	RELURE_WAIT_MS = { 700, 1500 },
 	MAX_LURES = 4,
+	ROAM = {
+		engage_ms = 9000,
+		stray_ms = 30000,
+		lure_tiles = 7,
+		lure_steps = 12,
+		lure_ms = 2000,
+		tolerance = { tiles = 10, margin = 2 },
+		calm = { tiles = 4, ms = 2400, settle_ms = 7000, look_ms = 700 },
+		unsure_cost = 6,
+		crowded_cost = 12,
+		hurt_ms = 12000,
+		refused = { text = "already under attack", ms = 5000 },
+		cornered_ms = 12000,
+		radius = 12,
+		choices = 4,
+		checked = 8,
+		moves = 4,
+		known_bonus = 4,
+		at_once = 100,
+	},
+	TOLERANCE_MS = 630000,
+	SUPERIOR = { text = "a superior foe has appeared", together_ms = 5000 },
+	RIVALS = { forget_ms = 25000, crowded_ms = 12000, combat_ms = 11000, retry_ms = { 8000, 15000 }, players = 1200 },
 	REPEL_TILES = 12,
 	SETTLED_MS = 1300,
 	MAX_REPEL_WALKS = 5,
@@ -137,6 +206,8 @@ local CONFIG = {
 	monster = nil :: Monster?,
 	loot = {} :: { [string]: string },
 	max_kills = 0,
+	slayer = false,
+	stop_after_unique = false,
 	equipment = nil :: EquipmentLayout.Layout?,
 	inventory = nil :: InventoryLayout.Layout?,
 	prayers = nil :: PrayerLayout.Layout?,
@@ -157,6 +228,7 @@ type RunState = {
 	checked: boolean,
 	restock: string?,
 	stop_after_bank: string?,
+	done_after_bank: boolean,
 	eat_percent: number,
 	restore_at: number,
 	boost_left_percent: number,
@@ -164,19 +236,42 @@ type RunState = {
 	attacked_at: number,
 	fought_at: number,
 	chosen: number,
+	planned: Npc?,
 	target_alive: boolean,
 	dead: { index: number, at: number },
 	threat_at: number,
 	shot_at: number,
 	gathering: boolean,
 	repel_walks: number,
+	venturing: boolean,
+	strays: { [number]: number },
+	lured: { [number]: number },
+	settled: { Tile },
+	settled_at: number,
+	arrived: boolean,
+	superior: { ours: number?, called_at: number, seen: { [number]: number }, chat_seen: number },
+	crowded_since: number?,
+	rival_at: number,
+	combat_at: number,
+	hop_at: number,
+	worlds_tried: { [number]: boolean },
+	refused: { [number]: number },
+	hitpoints: number,
+	hurt_at: number,
+	refusal_seen: number,
+	moves: number,
+	cornered_at: number,
 	resting: { [number]: { x: number, y: number, since: number } },
 	lures: number,
 	tend_at: number,
 	calm: boolean,
 	calm_since: { [number]: number },
+	ignored_ms: { [number]: number },
+	looked_at: number,
+	followed_at: number,
 	provoked: { [number]: boolean },
 	hunters: { [number]: boolean },
+	hunted: { at: number, kills: number },
 	flicking: boolean,
 	skipped_loot: { [string]: number },
 	loot_seen_at: number?,
@@ -185,6 +280,7 @@ type RunState = {
 	range: number,
 	meleed_at: number?,
 	sack_refused: boolean,
+	bearer_misses: number,
 	alch_misses: { [number]: number },
 	chat_seen: number,
 }
@@ -246,6 +342,8 @@ function Game.apply_settings(values: { [string]: any })
 	CONFIG.monster = monster
 	CONFIG.loot = values[`loot_{key}`] or {}
 	CONFIG.max_kills = values.max_kills or CONFIG.max_kills
+	CONFIG.slayer = values.slayer_task == true or (monster ~= nil and monster.task_only == true)
+	CONFIG.stop_after_unique = values.stop_after_unique == true
 	CONFIG.equipment = Read.with_spendable_ammo(values[`equipment_{key}`])
 	CONFIG.inventory = Read.with_spendable_stacks(values[`inventory_{key}`])
 	CONFIG.prayers = values[`prayers_{key}`]
@@ -263,6 +361,7 @@ local S: RunState = {
 	checked = false,
 	restock = nil,
 	stop_after_bank = nil,
+	done_after_bank = false,
 	eat_percent = CONST.EAT_PERCENT.mode,
 	restore_at = CONST.RESTORE_AT.mode,
 	boost_left_percent = CONST.BOOST_LEFT_PERCENT.mode,
@@ -276,13 +375,35 @@ local S: RunState = {
 	shot_at = 0,
 	gathering = false,
 	repel_walks = 0,
+	venturing = false,
+	strays = {},
+	lured = {},
+	settled = {},
+	settled_at = 0,
+	arrived = false,
+	superior = { ours = nil, called_at = -math.huge, seen = {}, chat_seen = -1 },
+	crowded_since = nil,
+	rival_at = 0,
+	combat_at = 0,
+	hop_at = 0,
+	worlds_tried = {},
+	refused = {},
+	hitpoints = 0,
+	hurt_at = 0,
+	refusal_seen = -1,
+	moves = 0,
+	cornered_at = -math.huge,
 	resting = {},
 	lures = 0,
 	tend_at = 0,
 	calm = false,
 	calm_since = {},
+	ignored_ms = {},
+	looked_at = 0,
+	followed_at = 0,
 	provoked = {},
 	hunters = {},
+	hunted = { at = 0, kills = 0 },
 	flicking = false,
 	skipped_loot = {},
 	loot_seen_at = nil,
@@ -291,6 +412,7 @@ local S: RunState = {
 	range = 0,
 	meleed_at = nil,
 	sack_refused = false,
+	bearer_misses = 0,
 	alch_misses = {},
 	chat_seen = -1,
 }
@@ -322,10 +444,14 @@ type State =
 	| "OPEN_SACK"
 	| "LOOT"
 	| "ALCH"
+	| "FILL_BEARER"
 	| "RETURN"
 	| "TAKE_COVER"
 	| "REPEL"
 	| "RELURE"
+	| "ENGAGE"
+	| "HOP"
+	| "SHOOT"
 	| "ATTACK"
 	| "FIGHT"
 
@@ -333,6 +459,37 @@ local report = StatsReport.new()
 
 function Read.monster(): Monster
 	return assert(CONFIG.monster, "no monster picked")
+end
+
+function Read.is_foe(name: string?): boolean
+	local monster = Read.monster()
+	return name ~= nil and (name == monster.npc or name == monster.superior)
+end
+
+function Read.is_superior(npc: Npc): boolean
+	return npc.name == Read.monster().superior
+end
+
+function Read.foes(): { Npc }
+	local foes = Npcs.find(Read.monster().npc) or {}
+	local superior = Read.monster().superior
+	for _, npc in ipairs(if superior then Npcs.find(superior) or {} else {}) do
+		if npc.index == S.superior.ours then
+			table.insert(foes, npc)
+		end
+	end
+	return foes
+end
+
+function Read.superior_waiting(): boolean
+	local mine = Read.my_index()
+	for _, npc in ipairs(Read.foes()) do
+		local free = npc.interacting_player == -1 or npc.interacting_player == mine
+		if Read.is_superior(npc) and free and Read.in_room(npc) and not Read.dying(npc) then
+			return true
+		end
+	end
+	return false
 end
 
 function Read.position(): Tile?
@@ -370,7 +527,7 @@ end
 function Read.threatened(): boolean
 	local me = Read.position()
 	local monster = Read.monster()
-	if me == nil or #monster.legs == 1 then
+	if me == nil or #monster.legs == 1 or Read.hurt() then
 		return true
 	end
 	local leg = Read.leg(me)
@@ -486,6 +643,20 @@ function Read.layout_has(accepts: (number) -> boolean): boolean
 		end
 	end
 	return false
+end
+
+function Read.layouts_bring(ids: { number }): boolean
+	local equipment = CONFIG.equipment
+	for _, slot in ipairs(if equipment then equipment.slots else {}) do
+		for _, id in ipairs(slot.ids or {}) do
+			if table.find(ids, id) then
+				return true
+			end
+		end
+	end
+	return Read.layout_has(function(id: number): boolean
+		return table.find(ids, id) ~= nil
+	end)
 end
 
 function Read.layout_has_food(): boolean
@@ -607,13 +778,424 @@ function Read.shot_at(): boolean
 	return time() - S.shot_at < CONST.THREAT.calm_ms
 end
 
+function Read.roams(): boolean
+	return CONFIG.safespot ~= nil and CONFIG.safespot.anywhere == true
+end
+
 function Read.sheltered(): boolean
 	local safespot = CONFIG.safespot
-	return safespot ~= nil and safespot.protection == nil and Read.inside()
+	if safespot == nil or safespot.protection ~= nil or not Read.inside() then
+		return false
+	end
+	if not safespot.anywhere then
+		return true
+	end
+	if Read.hurt() then
+		return false
+	end
+	if Read.in_cover() and not S.venturing then
+		return not Read.reached_in_cover()
+	end
+	return S.calm and #Read.followers() == 0
+end
+
+function Read.is_stray(npc: Npc): boolean
+	if time() >= (S.strays[npc.index] or 0) then
+		return false
+	end
+	local me, grid = Read.position(), Read.cover()
+	if me == nil or grid == nil then
+		return true
+	end
+	return not Read.beside(npc, me) and not Read.shootable(npc, grid, me)
+end
+
+function Read.followers(): { Npc }
+	local mine = Read.my_index()
+	local followers: { Npc } = {}
+	for _, npc in ipairs(Read.foes()) do
+		local on_me = npc.interacting_player == mine and Read.in_room(npc)
+		if on_me and not Read.dying(npc) and not Read.is_stray(npc) then
+			table.insert(followers, npc)
+		end
+	end
+	return followers
+end
+
+function Read.assailants(): { Npc }
+	local mine = Read.my_index()
+	local assailants: { Npc } = {}
+	for _, npc in ipairs(Npcs.find() or {}) do
+		local on_me = npc.interacting_player == mine
+		if on_me and not Read.dying(npc) then
+			table.insert(assailants, npc)
+		end
+	end
+	return assailants
+end
+
+function Read.pressed(): boolean
+	local me = Read.position()
+	for _, npc in ipairs(if me then Read.assailants() else {}) do
+		if Npcs.distance(npc, me :: Tile) <= CONST.THREAT.close then
+			return true
+		end
+	end
+	return false
+end
+
+function Read.hurt(): boolean
+	return time() - S.hurt_at < CONST.ROAM.hurt_ms
+end
+
+function Read.reached_in_cover(): boolean
+	local grid, stand = Read.cover(), S.stand
+	if grid == nil or stand == nil then
+		return false
+	end
+	for _, npc in ipairs(Read.assailants()) do
+		if SafeSpot.chase(grid, SafeSpot.chaser(npc, SafeSpot.size(npc)), stand).outcome == "reached" then
+			return true
+		end
+	end
+	return false
+end
+
+function Read.holds(chaser: SafeSpot.Chaser, grid: SafeSpot.Grid, tile: Tile): boolean
+	local chase = SafeSpot.chase(grid, chaser, tile)
+	local at: SafeSpot.Chaser = { x = chase.at.x, y = chase.at.y, size = chaser.size }
+	return chase.outcome ~= "reached"
+		and not SafeSpot.under(at, tile)
+		and CombatSafeSpot.can_attack(grid, tile, at, S.range)
+end
+
+function Read.held(npc: Npc, me: Tile): boolean
+	local grid = Read.cover()
+	return grid ~= nil and Read.holds(SafeSpot.chaser(npc, SafeSpot.size(npc)), grid, me)
+end
+
+function Read.refuses(npc: Npc): boolean
+	return time() < (S.refused[npc.index] or 0)
+end
+
+function Read.fighting_refused(): boolean
+	for _, until_at in pairs(S.refused) do
+		if time() < until_at then
+			return true
+		end
+	end
+	return false
+end
+
+function Read.beside(npc: Npc, me: Tile): boolean
+	return CombatSafeSpot.distance(SafeSpot.chaser(npc, SafeSpot.size(npc)), me) <= 1
+end
+
+function Read.pursuer(me: Tile): Npc?
+	if Read.fighting_refused() then
+		local nearest: Npc? = nil
+		for _, npc in ipairs(Read.assailants()) do
+			if Read.refuses(npc) or Read.is_stray(npc) then
+				continue
+			end
+			if Read.beside(npc, me) then
+				return npc
+			end
+			if nearest == nil or Npcs.distance(npc, me) < Npcs.distance(nearest, me) then
+				nearest = npc
+			end
+		end
+		return nearest
+	end
+	local current = Player.attacking()
+	local grid = Read.cover()
+	local best: Npc?, best_rank = nil, math.huge
+	for _, npc in ipairs(Read.followers()) do
+		local in_reach = grid ~= nil and Read.shootable(npc, grid, me)
+		if in_reach and current and npc.index == current.index then
+			return npc
+		end
+		local rank = Npcs.distance(npc, me)
+			+ (if Read.beside(npc, me) then 0 else CONST.ROAM.radius)
+			+ (if in_reach then 0 else 2 * CONST.ROAM.radius)
+		if rank < best_rank then
+			best, best_rank = npc, rank
+		end
+	end
+	return best
+end
+
+function Read.taken_by_another(npc: Npc): boolean
+	if not Read.roams() then
+		return false
+	end
+	local now = Npcs.refresh(npc)
+	if now and now.interacting_player == Read.my_index() then
+		return Read.refuses(npc)
+	end
+	for _, other in ipairs(Read.assailants()) do
+		if other.index ~= npc.index and not Read.is_stray(other) then
+			return true
+		end
+	end
+	return Read.refuses(npc)
+end
+
+function Read.others_chasing(npc: Npc): { SafeSpot.Chaser }
+	local others: { SafeSpot.Chaser } = {}
+	for _, other in ipairs(Read.followers()) do
+		if other.index ~= npc.index then
+			table.insert(others, SafeSpot.chaser(other, SafeSpot.size(other)))
+		end
+	end
+	return others
+end
+
+function Read.on_known_stand(me: Tile): boolean
+	local safespot = CONFIG.safespot
+	for _, stand in ipairs(if safespot then safespot.stands else {}) do
+		if stand.x == me.x and stand.y == me.y and stand.plane == me.plane then
+			return true
+		end
+	end
+	return false
+end
+
+function Read.nearest_stand(me: Tile): Tile?
+	local safespot = CONFIG.safespot
+	local nearest: Tile? = nil
+	for _, stand in ipairs(if safespot then safespot.stands else {}) do
+		if nearest == nil or Walker.distance(stand, me) < Walker.distance(nearest, me) then
+			nearest = stand
+		end
+	end
+	return nearest
+end
+
+function Read.known_stand_for(npc: Npc, me: Tile, grid: SafeSpot.Grid): (Tile?, number)
+	local safespot = CONFIG.safespot
+	local free = npc.interacting_player ~= Read.my_index()
+	local at = SafeSpot.chaser(npc, SafeSpot.size(npc))
+	local starts, others = Read.possible_starts(npc, grid), Read.others_chasing(npc)
+	local best: Tile?, best_cost = nil, math.huge
+	for _, stand in ipairs(if safespot then safespot.stands else {}) do
+		if not Read.holds(at, grid, stand) or (free and not Read.shootable(npc, grid, stand)) then
+			continue
+		end
+		local cost = Walker.distance(stand, me)
+		if free and not Read.stays_in_sight(npc, grid, stand) then
+			cost += CONST.ROAM.unsure_cost
+		end
+		for _, start in ipairs(starts) do
+			if not Read.holds(start, grid, stand) then
+				cost += CONST.ROAM.unsure_cost
+				break
+			end
+		end
+		for _, other in ipairs(others) do
+			if SafeSpot.chase(grid, other, stand).outcome == "reached" then
+				cost += CONST.ROAM.crowded_cost
+			end
+		end
+		if cost < best_cost then
+			best, best_cost = stand, cost
+		end
+	end
+	return best, best_cost
+end
+
+function Read.short_walk(npc: Npc, me: Tile): boolean
+	local route = Walker.route({ x = math.floor(npc.x), y = math.floor(npc.y), plane = me.plane }, me)
+	return route ~= nil and #route.tiles <= CONST.ROAM.lure_steps
+end
+
+function Read.foe_to_lure(open: { Npc }, me: Tile): Npc?
+	local safespot, grid = CONFIG.safespot, Read.cover()
+	if safespot == nil or grid == nil then
+		return nil
+	end
+	local lurable: { Npc } = {}
+	for _, npc in ipairs(open) do
+		if not Read.short_walk(npc, me) then
+			continue
+		end
+		local at = SafeSpot.chaser(npc, SafeSpot.size(npc))
+		for _, stand in ipairs(safespot.stands) do
+			if Npcs.distance(npc, stand) <= CONST.ROAM.lure_tiles and Read.holds(at, grid, stand) then
+				table.insert(lurable, npc)
+				break
+			end
+		end
+	end
+	return Read.closest(lurable, me)
+end
+
+function Read.spot_for(npc: Npc, me: Tile): (Tile?, number)
+	local safespot, grid = CONFIG.safespot, Read.cover()
+	if safespot == nil or grid == nil then
+		return nil, math.huge
+	end
+	if not S.calm then
+		return Read.known_stand_for(npc, me, grid)
+	end
+	local free = npc.interacting_player ~= Read.my_index()
+	local others = Read.others_chasing(npc)
+	local outside: { [string]: boolean } = {}
+	local calm_reach = CONST.ROAM.tolerance.tiles - CONST.ROAM.tolerance.margin
+	for x = me.x - CONST.ROAM.radius, me.x + CONST.ROAM.radius do
+		for y = me.y - CONST.ROAM.radius, me.y + CONST.ROAM.radius do
+			local tile: Tile = { x = x, y = y, plane = me.plane }
+			if not Read.inside_area(tile, safespot.room) or not Read.keeps_calm(tile, calm_reach) then
+				outside[`{x},{y}`] = true
+			end
+		end
+	end
+	local function search(avoiding: { SafeSpot.Chaser }): { CombatSafeSpot.CombatSpot }
+		return CombatSafeSpot.find(SafeSpot.chaser(npc, SafeSpot.size(npc)), {
+			range = S.range,
+			min_gap = 1,
+			others = avoiding,
+			from = me,
+			radius = CONST.ROAM.radius,
+			speed = if free then CONST.ROAM.at_once else nil,
+			attack_now = free,
+			npcs_hold = false,
+			exclude = outside,
+			grid = grid,
+		}) or {}
+	end
+	local listed = search(others)
+	if #listed == 0 and #others > 0 then
+		listed = search({})
+	end
+	local function cost(tile: { x: number, y: number }, distance: number): number
+		for _, stand in ipairs(safespot.stands) do
+			if stand.x == tile.x and stand.y == tile.y then
+				return distance - CONST.ROAM.known_bonus
+			end
+		end
+		return distance
+	end
+	table.sort(listed, function(a, b): boolean
+		return cost(a.tile, a.distance) < cost(b.tile, b.distance)
+	end)
+	local starts = Read.possible_starts(npc, grid)
+	local fallback: Tile?, fallback_cost = nil, math.huge
+	for i = 1, math.min(#listed, CONST.ROAM.checked) do
+		local at = listed[i].tile
+		local tile: Tile = { x = at.x, y = at.y, plane = me.plane }
+		if not Read.walk_keeps_calm(tile, me) then
+			continue
+		end
+		local sure = true
+		for _, start in ipairs(starts) do
+			sure = sure and Read.holds(start, grid, tile)
+		end
+		sure = sure and (not free or Read.stays_in_sight(npc, grid, tile))
+		if sure then
+			return tile, cost(at, listed[i].distance)
+		end
+		if fallback == nil then
+			fallback, fallback_cost = tile, cost(at, listed[i].distance) + CONST.ROAM.unsure_cost
+		end
+	end
+	return fallback, fallback_cost
+end
+
+function Read.hop_due(): boolean
+	return S.crowded_since ~= nil
+		and time() - S.crowded_since >= CONST.RIVALS.crowded_ms
+		and time() >= S.hop_at
+		and not Read.superior_waiting()
+end
+
+function Read.keeps_calm(at: { x: number, y: number }, reach: number): boolean
+	if Read.monster().passive then
+		return true
+	end
+	for _, centre in ipairs(S.settled) do
+		if math.max(math.abs(at.x - centre.x), math.abs(at.y - centre.y)) <= reach then
+			return true
+		end
+	end
+	return #S.settled == 0
+end
+
+function Read.walk_keeps_calm(to: { x: number, y: number }, me: Tile): boolean
+	local route = Walker.route({ x = math.floor(to.x), y = math.floor(to.y), plane = me.plane }, me)
+	for _, tile in ipairs(if route then route.tiles else {}) do
+		if not Read.keeps_calm(tile, CONST.ROAM.tolerance.tiles) then
+			return false
+		end
+	end
+	return route ~= nil
+end
+
+function Read.free_foes(me: Tile): { Npc }
+	local npcs = Read.foes()
+	local open: { Npc } = {}
+	for _, npc in ipairs(npcs) do
+		local free = npc.interacting_player == -1 and time() >= (S.strays[npc.index] or 0)
+		local near = not S.calm or Read.keeps_calm(npc, CONST.ROAM.tolerance.tiles)
+		if free and near and Read.in_room(npc) and not Read.dying(npc) and not Read.hidden(npc, npcs, me) then
+			table.insert(open, npc)
+		end
+	end
+	table.sort(open, function(a: Npc, b: Npc): boolean
+		if Read.is_superior(a) ~= Read.is_superior(b) then
+			return Read.is_superior(a)
+		end
+		return Npcs.distance(a, me) < Npcs.distance(b, me)
+	end)
+	if open[1] and Read.is_superior(open[1]) then
+		return { open[1] }
+	end
+	return open
+end
+
+function Read.next_foe(me: Tile): (Npc?, Tile?)
+	local open = Read.free_foes(me)
+	local best: Npc?, best_tile: Tile?, best_cost = nil, nil, math.huge
+	for i = 1, if S.calm then math.min(#open, CONST.ROAM.choices) else #open do
+		local tile, cost = Read.spot_for(open[i], me)
+		if tile and cost < best_cost then
+			best, best_tile, best_cost = open[i], tile, cost
+		end
+	end
+	if best == nil and not S.calm then
+		return Read.foe_to_lure(open, me), nil
+	end
+	if best then
+		return best, best_tile
+	end
+	local pullable: { Npc } = {}
+	for _, npc in ipairs(open) do
+		if Read.walk_keeps_calm(npc, me) then
+			table.insert(pullable, npc)
+		end
+	end
+	return Read.closest(pullable, me), nil
+end
+
+function Read.at_ease(): boolean
+	if not Read.retaliates() or not Read.inside() then
+		return false
+	end
+	local quiet = time() - S.hunted.at >= CONST.QUIET.ms and stats.kills - S.hunted.kills >= CONST.QUIET.kills
+	local engaging = time() - S.attacked_at < CONST.QUIET.engage_ms
+	if not quiet or engaging or Read.attackers() > 0 or Read.shot_at() then
+		return false
+	end
+	local foe = Player.attacking()
+	return foe == nil or Read.dying(foe)
 end
 
 function Read.prays_here(): boolean
-	return Read.needs_prayers() and (not Read.sheltered() or Read.shot_at())
+	return Read.needs_prayers() and (not Read.sheltered() or Read.shot_at()) and not Read.at_ease()
+end
+
+function Read.relies_on_prayer(): boolean
+	return Read.prays_here() or (Read.needs_prayers() and Read.inside() and Read.roams())
 end
 
 function Read.watched(tile: Tile): boolean
@@ -678,7 +1260,7 @@ end
 
 function Read.fighting(): Npc?
 	local foe = Player.attacking()
-	if foe and foe.name == Read.monster().npc then
+	if foe and Read.is_foe(foe.name) then
 		return foe
 	end
 	return nil
@@ -748,7 +1330,7 @@ end
 function Read.attackers(): number
 	local mine = Read.my_index()
 	local attackers = 0
-	for _, npc in ipairs(Npcs.find(Read.monster().npc) or {}) do
+	for _, npc in ipairs(Read.foes()) do
 		if npc.interacting_player == mine and Read.in_room(npc) and not Read.dying(npc) then
 			attackers += 1
 		end
@@ -757,7 +1339,8 @@ function Read.attackers(): number
 end
 
 function Read.flick_mode(): PrayerFlick.Mode
-	return if CONFIG.safespot ~= nil or Read.attackers() > 1 then "one_tick" else "lazy"
+	local every_tick = CONFIG.safespot ~= nil or Read.monster().flick_every_tick or Read.attackers() > 1
+	return if every_tick then "one_tick" else "lazy"
 end
 
 function Read.retaliating(): boolean
@@ -778,7 +1361,7 @@ function Read.foe(me: Tile): Npc?
 	local mine = Read.my_index()
 	local only_harmless = Read.only_harmless()
 	local harmful: { Npc }, harmless: { Npc } = {}, {}
-	local npcs = Npcs.find(monster.npc) or {}
+	local npcs = Read.foes()
 	for _, npc in ipairs(npcs) do
 		local on_me = mine ~= nil and npc.interacting_player == mine
 		local free = on_me or npc.interacting_player == -1
@@ -786,6 +1369,9 @@ function Read.foe(me: Tile): Npc?
 		local blocked = Read.prayed_against(npc)
 		local wanted = blocked or on_me or not only_harmless
 		if free and wanted and near and not Read.dying(npc) and not Read.hidden(npc, npcs, me) then
+			if Read.is_superior(npc) then
+				return npc
+			end
 			table.insert(if Read.yields(npc) then harmless else harmful, npc)
 		end
 	end
@@ -852,7 +1438,7 @@ function Read.stand_for(target: Npc?, me: Tile): Tile?
 		return nil
 	end
 	local foes: { Npc } = {}
-	for _, npc in ipairs(if target then { target } else Npcs.find(Read.monster().npc) or {}) do
+	for _, npc in ipairs(if target then { target } else Read.foes()) do
 		if npc.interacting_player == mine or npc.interacting_player == -1 then
 			table.insert(foes, npc)
 		end
@@ -927,7 +1513,7 @@ function Read.foe_from_cover(me: Tile): Npc?
 	local grid = Read.cover()
 	local mine = Read.my_index()
 	local best: Npc? = nil
-	for _, npc in ipairs(if grid then Npcs.find(Read.monster().npc) or {} else {}) do
+	for _, npc in ipairs(if grid then Read.foes() else {}) do
 		local free = npc.interacting_player == mine or npc.interacting_player == -1
 		local closer = best == nil or Npcs.distance(npc, me) < Npcs.distance(best, me)
 		local settled = Read.settled(npc)
@@ -948,7 +1534,7 @@ end
 function Read.bystanders(): { Npc }
 	local others: { Npc } = {}
 	for _, npc in ipairs(Npcs.find() or {}) do
-		local known = npc.name == Read.monster().npc or npc.name == Read.monster().shooters
+		local known = Read.is_foe(npc.name) or npc.name == Read.monster().shooters
 		if not known and table.find(Npcs.options(npc.id) or {}, "Attack") then
 			table.insert(others, npc)
 		end
@@ -967,7 +1553,7 @@ end
 
 function Read.in_melee(me: Tile): boolean
 	local grid, mine = Read.cover(), Read.my_index()
-	for _, npc in ipairs(if grid then Npcs.find(Read.monster().npc) or {} else {}) do
+	for _, npc in ipairs(if grid then Read.foes() else {}) do
 		local on_me = npc.interacting_player == mine and not Read.dying(npc)
 		if on_me and grid and SafeSpot.reached(grid, SafeSpot.chaser(npc, SafeSpot.size(npc)), me) then
 			return true
@@ -1004,10 +1590,57 @@ function Read.pick(name: string): string?
 	return CONFIG.loot[row]
 end
 
+function Read.alch_picked(id: number, name: string): boolean
+	local pick = Read.pick(name)
+	if pick ~= nil or not Read.monster().loot_by_worth then
+		return pick == "alch"
+	end
+	local unique = table.find(Read.monster().notable, string.lower(name)) ~= nil
+	return not unique and (ItemData.high_alch(id) or 0) > CONST.ALCH_WORTH
+end
+
+function Read.stackable(id: number): boolean
+	return (Host.item_stackable({ id }) or {})[1] == true
+end
+
+function Read.stored(name: string): boolean
+	for _, container in ipairs(CONST.CONTAINERS) do
+		if string.find(string.lower(name), container.holds) and Inventory.contains_any(container.items) then
+			return true
+		end
+	end
+	return false
+end
+
+function Read.heads(): { [number]: number }
+	local heads: { [number]: number } = {}
+	for _, item in ipairs(Inventory.items() or {}) do
+		if string.find(string.lower(item.name or ""), CONST.BEARER.holds) then
+			heads[item.id] = (heads[item.id] or 0) + item.quantity
+		end
+	end
+	return heads
+end
+
+function Read.bearer_due(): boolean
+	return S.bearer_misses < CONST.BEARER.max_misses
+		and Read.attackers() == 0
+		and next(Read.heads()) ~= nil
+		and Inventory.contains_any({ CONST.BEARER.item })
+end
+
+function Read.task_done(): boolean
+	if not CONFIG.slayer then
+		return false
+	end
+	local left, creature = Varps.get(Varps.SLAYER_TASK_SIZE), Varps.get(Varps.SLAYER_TASK_CREATURE)
+	return left ~= nil and creature ~= nil and (left <= 0 or creature ~= Read.monster().task)
+end
+
 function Read.alchable(): number?
 	for _, item in ipairs(Inventory.items() or {}) do
 		local wanted = item.name ~= nil
-			and Read.pick(item.name) == "alch"
+			and Read.alch_picked(item.id, item.name)
 			and (S.alch_misses[item.id] or 0) < CONST.ALCH.max_misses
 			and not Read.layout_has(function(id: number): boolean
 				return id == item.id
@@ -1035,11 +1668,27 @@ function Read.picked(item: GroundItem): boolean
 	if Read.notable(item) then
 		return true
 	end
+	local always = Read.monster().always_loot
+	if always and table.find(always, string.lower(name)) then
+		return true
+	end
+	if Read.monster().loot_by_worth then
+		if table.find(CONST.SKIPPED_SEEDS, string.lower(name)) then
+			return false
+		end
+		if Read.stored(name) then
+			return true
+		end
+	end
 	local price, problem = ItemData.price(item.id)
 	if price == nil then
 		return problem == nil and table.find(CONST.LEFTOVERS, string.lower(name)) == nil
 	end
-	return price * item.quantity >= CONST.UNLISTED_WORTH
+	local worth = price * item.quantity
+	if worth >= CONST.UNLISTED_WORTH or not Read.monster().loot_by_worth then
+		return worth >= CONST.UNLISTED_WORTH
+	end
+	return Read.alch_picked(item.id, name) or (worth >= CONST.STACK_WORTH and Read.stackable(item.id))
 end
 
 function Read.spent_ammo(item: GroundItem): boolean
@@ -1116,6 +1765,20 @@ function Read.pile(tile: GroundItem): ({ GroundItem }, boolean)
 	return wanted, mixed
 end
 
+function Read.last_message(): number
+	local all = Chat.messages() or {}
+	return if #all > 0 then all[#all].uid else -1
+end
+
+function Read.belongs_to_others(since: number): boolean
+	for _, message in ipairs(Chat.new_messages(since) or {}) do
+		if string.find(message.text, CONST.NOT_OURS.text, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
 function Read.died(): boolean
 	local died = false
 	for _, message in ipairs(Chat.new_messages(S.chat_seen) or {}) do
@@ -1153,9 +1816,24 @@ function Game.ensure_logged_in(s: ClientState): boolean
 	return Game.sign_in()
 end
 
+function Game.show_plan()
+	if CONFIG.safespot == nil or not DebugDraw.on() then
+		SafeSpot.hide()
+		return
+	end
+	local foe = if S.planned then Npcs.refresh(S.planned) else nil
+	local stand, grid = S.stand, Read.cover()
+	if foe == nil or stand == nil or grid == nil or Read.dying(foe) then
+		SafeSpot.hide()
+		return
+	end
+	SafeSpot.show(foe, stand, grid)
+end
+
 function Game.wait_until(done: () -> boolean, timeout_ms: number): boolean
 	local deadline = time() + timeout_ms
 	repeat
+		Game.show_plan()
 		if done() then
 			return true
 		end
@@ -1186,15 +1864,30 @@ function Game.walk(to: Tile, options: Walker.WalkOptions): boolean
 	return ok and walked
 end
 
-function Game.go_through(id: number, option: string): boolean
+function Game.talk_past(confirm: string)
+	if ChatOptions.contains(confirm) then
+		ChatOptions.select(confirm)
+	elseif ChatOptions.contains_continue() then
+		ChatOptions.continue_chat()
+	else
+		return
+	end
+	Random.sleep(CONST.TALK_PAUSE_MS[1], CONST.TALK_PAUSE_MS[2])
+end
+
+function Game.go_through(passage: Passage): boolean
 	local me = Read.position()
-	local loc = if me then Objects.nearest(id, me) else nil
-	if me == nil or loc == nil or not Objects.approach(loc, option) then
+	local loc = if me then Objects.nearest(passage.id, me) else nil
+	if me == nil or loc == nil or not Objects.approach(loc, passage.option) then
 		return false
 	end
+	local confirm = passage.confirm
 	return Game.wait_until(function(): boolean
+		if confirm and not Read.crossed(me) then
+			Game.talk_past(confirm)
+		end
 		return Read.crossed(me)
-	end, CONST.CROSS_MS)
+	end, if confirm then CONST.TALK_ACROSS_MS else CONST.CROSS_MS)
 end
 
 function Game.take_passage(passage: Passage): boolean
@@ -1205,7 +1898,7 @@ function Game.take_passage(passage: Passage): boolean
 	if Walker.distance(me, passage) > passage.near and not Game.walk_under_attack(passage, passage.near) then
 		return false
 	end
-	return Loop.supplies_state() ~= nil or Game.go_through(passage.id, passage.option)
+	return Loop.supplies_state() ~= nil or Game.go_through(passage)
 end
 
 function Game.take_back(passage: Passage)
@@ -1226,7 +1919,7 @@ function Game.take_back(passage: Passage)
 		})
 		return
 	end
-	if not Game.go_through(passage.id, passage.option) then
+	if not Game.go_through(passage) then
 		Log.log(NAME, `Couldn't use {passage.option}, trying again`)
 	end
 end
@@ -1300,7 +1993,7 @@ end
 
 function Game.take_stand(): string?
 	local safespot = CONFIG.safespot
-	if safespot == nil or S.stand ~= nil then
+	if safespot == nil or S.stand ~= nil or (safespot.anywhere and S.range > 0) then
 		return nil
 	end
 	local range = CombatSafeSpot.weapon_range()
@@ -1313,6 +2006,9 @@ function Game.take_stand(): string?
 	local prayers = CONFIG.prayers
 	local me, protection = Read.position(), safespot.protection
 	S.range = range
+	if safespot.anywhere then
+		return nil
+	end
 	S.stand = (if me then Read.stand_for(nil, me) else nil) or Read.any_of(safespot.stands)
 	if protection and (prayers == nil or not table.find(prayers.prayers, protection)) then
 		Log.log(NAME, "The prayer layout doesn't protect from their ranged attacks, so they will keep shooting")
@@ -1348,11 +2044,151 @@ function Game.walk_under_attack(to: Tile, near: number): boolean
 			return entry.option == "Take"
 		end,
 		on_step = function(): boolean?
+			local me = if Read.roams() then Read.position() else nil
+			if me and Read.inside() then
+				Loop.watch_aggression(me)
+			end
 			Loop.tend_prayers()
+			Game.show_plan()
 			return Loop.supplies_state() == nil
 		end,
 	})
 	return walked or Loop.supplies_state() ~= nil
+end
+
+function Game.step_out()
+	if not Read.roams() or not Read.in_cover() then
+		return
+	end
+	S.venturing = true
+	if Loop.prayers_due() then
+		Handler.states.PRAY()
+	end
+end
+
+function Game.pull(npc: Npc): boolean
+	Game.step_out()
+	S.attacked_at, S.chosen, S.gathering = time(), npc.index, false
+	S.provoked[npc.index] = true
+	local picked = Npcs.approach(npc, "Attack", {
+		arrive_ms = false,
+		walk = {
+			on_step = function(): boolean?
+				Loop.tend_prayers()
+				return not Read.taken_by_another(npc) and Loop.supplies_state() == nil
+			end,
+		},
+	})
+	if not picked then
+		S.attacked_at = 0
+		return Read.taken_by_another(npc) or Loop.supplies_state() ~= nil or Npcs.refresh(npc) == nil
+	end
+	Game.wait_until(function(): boolean
+		Loop.tend_prayers()
+		local now = Npcs.refresh(npc)
+		Loop.watch_refusals()
+		return now == nil
+			or now.interacting_player == Read.my_index()
+			or Read.taken_by_another(npc)
+			or Loop.supplies_state() ~= nil
+	end, CONST.ROAM.engage_ms)
+	S.attacked_at = 0
+	if Loop.prayers_due() then
+		Handler.states.PRAY()
+	end
+	return true
+end
+
+function Game.stand_at(tile: Tile): boolean
+	local me = Read.position()
+	if me and me.x == tile.x and me.y == tile.y then
+		S.stand = tile
+		return true
+	end
+	Game.step_out()
+	S.stand, S.gathering = tile, false
+	Log.log(NAME, `Walking to the safespot at {tile.x}, {tile.y}`)
+	return Game.walk_under_attack(tile, 0)
+end
+
+function Game.lure(npc: Npc, from: Tile): boolean
+	local function follows(): boolean
+		local now, me, grid = Npcs.refresh(npc), Read.position(), Read.cover()
+		return now == nil or (me ~= nil and grid ~= nil and Read.known_stand_for(now, me, grid) ~= nil)
+	end
+	Game.step_out()
+	Log.log(NAME, `Getting the {npc.name} at {npc.x}, {npc.y}, it's caught behind the walls`)
+	Game.walk({ x = math.floor(npc.x), y = math.floor(npc.y), plane = from.plane }, {
+		near = 1,
+		randomize = false,
+		transports = false,
+		on_step = function(): boolean?
+			Loop.tend_prayers()
+			return not follows() and Loop.supplies_state() == nil
+		end,
+	})
+	return Game.wait_until(function(): boolean
+		Loop.tend_prayers()
+		return follows() or Loop.supplies_state() ~= nil
+	end, CONST.ROAM.lure_ms)
+end
+
+function Game.shake_off(npc: Npc, me: Tile)
+	S.planned = npc
+	local tile = if S.moves < CONST.ROAM.moves then Read.spot_for(npc, me) else nil
+	if tile == nil and not S.calm and not Read.on_known_stand(me) then
+		tile = Read.nearest_stand(me)
+	end
+	if tile and (tile.x ~= me.x or tile.y ~= me.y) then
+		S.moves += 1
+		Game.tally(Game.stand_at(tile), "Couldn't reach the safespot")
+		S.fought_at = time()
+		return
+	end
+	local grid = Read.cover()
+	local chaser = SafeSpot.chaser(npc, SafeSpot.size(npc))
+	S.moves = 0
+	if grid and SafeSpot.chase(grid, chaser, me).outcome == "reached" then
+		Log.log(NAME, "No safespot near for this one, fighting it with the prayers on")
+		S.cornered_at, S.fought_at = time(), time()
+		return
+	end
+	local stand = Read.nearest_stand(me)
+	local close = stand ~= nil and Npcs.distance(npc, stand) <= CONST.ROAM.lure_tiles and Read.short_walk(npc, me)
+	local fetched = time() < (S.lured[npc.index] or 0)
+	if not S.calm and close and tile == nil and not fetched then
+		S.lured[npc.index] = time() + CONST.ROAM.stray_ms
+		if Game.lure(npc, me) then
+			return
+		end
+	end
+	Log.log(NAME, `Leaving the {npc.name} at {npc.x}, {npc.y}, it can't get here`)
+	S.strays[npc.index] = time() + CONST.ROAM.stray_ms
+end
+
+function Game.engage(npc: Npc, tile: Tile?)
+	S.planned = if tile then npc else nil
+	if tile == nil or S.moves >= CONST.ROAM.moves then
+		S.moves = 0
+		Log.log(NAME, `Pulling {npc.name} {npc.id} at {npc.x}, {npc.y}`)
+		Game.tally(Game.pull(npc), `Couldn't pull {npc.name}`)
+		return
+	end
+	S.moves += 1
+	if not Game.stand_at(tile) then
+		Game.tally(false, "Couldn't reach the safespot")
+		return
+	end
+	local now, grid = Npcs.refresh(npc), Read.cover()
+	if Read.taken_by_another(npc) then
+		return
+	end
+	if now == nil or grid == nil or not Read.shootable(now, grid, tile) or not Read.held(now, tile) then
+		return
+	end
+	S.fought_at = time()
+	Log.log(NAME, `Attacking {now.name} {now.id} at {now.x}, {now.y}`)
+	Game.tally(Game.attack(now), `Couldn't attack {now.name}`)
 end
 
 function Game.relure(): boolean
@@ -1425,6 +2261,27 @@ function Game.alch(slot: number)
 	end
 end
 
+function Game.fill_bearer(): boolean
+	local heads = Read.heads()
+	Log.log(NAME, "Sending the ensouled heads to the bank with the soul bearer")
+	local sent = Inventory.interact(CONST.BEARER.item, CONST.BEARER.option)
+		and Game.wait_until(function(): boolean
+			if ChatOptions.contains(CONST.BEARER.confirm) then
+				ChatOptions.select(CONST.BEARER.confirm)
+			end
+			return next(Read.heads()) == nil
+		end, CONST.BEARER.wait_ms)
+	S.attacked_at, S.bearer_misses = 0, if sent then 0 else S.bearer_misses + 1
+	if not sent then
+		Log.log(NAME, `The heads are still here, the chat box says: {Chatbox.text() or "nothing"}`)
+	else
+		for id, quantity in pairs(heads) do
+			Loot.add(id, quantity)
+		end
+	end
+	return sent
+end
+
 function Game.open_sack(): boolean
 	Log.log(NAME, "Opening the herb sack")
 	if not Inventory.interact(CONST.CLOSED_HERB_SACKS, "Open") then
@@ -1436,12 +2293,12 @@ function Game.open_sack(): boolean
 end
 
 function Game.empty_sacks()
-	for _, sacks in ipairs({ CONST.OPEN_HERB_SACKS, CONST.CLOSED_HERB_SACKS }) do
+	for _, sacks in ipairs({ CONST.OPEN_HERB_SACKS, CONST.CLOSED_HERB_SACKS, CONST.BOXES }) do
 		for _, sack in ipairs(sacks) do
 			if Bankmain.inventory.contains(sack) then
 				local emptied = Bankmain.inventory.interact(sack, "Empty")
 				Log.log(NAME, if emptied then `Emptied the {sack} into the bank` else `Couldn't empty the {sack}`)
-				S.sack_refused = S.sack_refused and not emptied
+				S.sack_refused = S.sack_refused and not (emptied and sacks ~= CONST.BOXES)
 				Random.sleep(CONST.EMPTY_PAUSE_MS[1], CONST.EMPTY_PAUSE_MS[2])
 			end
 		end
@@ -1449,6 +2306,7 @@ function Game.empty_sacks()
 end
 
 function Game.attack(npc: Npc): boolean
+	S.planned = npc
 	S.attacked_at, S.chosen, S.gathering = time(), npc.index, false
 	if npc.interacting_player ~= Read.my_index() then
 		S.provoked[npc.index] = true
@@ -1458,7 +2316,10 @@ function Game.attack(npc: Npc): boolean
 	end
 	Game.wait_until(function(): boolean
 		local foe = Player.attacking()
-		return (foe ~= nil and foe.index == npc.index) or Npcs.refresh(npc) == nil
+		if Read.roams() then
+			Loop.watch_refusals()
+		end
+		return (foe ~= nil and foe.index == npc.index) or Read.refuses(npc) or Npcs.refresh(npc) == nil
 	end, CONST.ENGAGE_MS)
 	return true
 end
@@ -1508,7 +2369,11 @@ function Game.report_drops(items: { GroundItem }, before: { [number]: number })
 	for id, name in pairs(names) do
 		local gained = (Inventory.count_ex(id) or 0) - before[id]
 		if gained > 0 then
-			Notify.drop(id, gained, table.find(Read.monster().notable, name) ~= nil)
+			local unique = table.find(Read.monster().notable, name) ~= nil
+			Notify.drop(id, gained, unique)
+			if unique and CONFIG.stop_after_unique then
+				S.restock, S.done_after_bank = `got the {name}`, true
+			end
 		end
 	end
 end
@@ -1565,10 +2430,14 @@ function Game.loot(item: GroundItem)
 		before[drop.id] = Inventory.count_ex(drop.id) or 0
 	end
 	local why: string?
+	local said = Read.last_message()
 	if mixed or Inventory.is_full() then
 		why = Game.take_each(wanted)
 	else
 		why = select(2, GroundItems.take_pile({ x = item.x, y = item.y }))
+		if why == "failed" then
+			why = Game.take_each((Read.pile(item)))
+		end
 	end
 	Game.report_drops(wanted, before)
 	S.attacked_at = 0
@@ -1577,6 +2446,11 @@ function Game.loot(item: GroundItem)
 			S.skipped_loot[Read.loot_key(item)] = time() + CONST.FULL_RETRY_MS
 			S.restock = "the inventory is full"
 		end
+		return
+	end
+	if why ~= nil and Read.belongs_to_others(said) then
+		Log.log(NAME, `Another player's {item.name or item.id} is in the same pile, leaving it`)
+		S.skipped_loot[Read.loot_key(item)] = time() + CONST.NOT_OURS.skip_ms
 		return
 	end
 	if why ~= nil and not Read.notable(item) then
@@ -1634,6 +2508,7 @@ end
 
 function Game.leave_for_good()
 	Log.log(NAME, "Leaving the monsters")
+	Game.step_out()
 	if not Game.take_refuge() then
 		Log.log(NAME, "Couldn't get out")
 		return
@@ -1643,10 +2518,32 @@ function Game.leave_for_good()
 	end, CONST.PRAYERS_OFF_MS)
 end
 
+function Game.walk_to_local_bank(): boolean
+	local bank, me = Read.monster().bank, Read.position()
+	if bank == nil or me == nil or me.plane ~= bank.plane or Walker.distance(me, bank) > CONST.LOCAL_BANK.tiles then
+		return true
+	end
+	return Game.walk(bank, { near = CONST.LOCAL_BANK.near })
+end
+
+function Game.heal_at_bank()
+	BankRefill.STATS = { "Hitpoints" }
+	if #BankRefill.needed() == 0 then
+		return
+	end
+	local healed, why = BankRefill.refill()
+	if not healed then
+		Log.log(NAME, `Couldn't restore hitpoints at the bank: {why}`)
+	end
+end
+
 function Game.prepare_layouts(): string?
 	local equipment, inventory = CONFIG.equipment, CONFIG.inventory
 	if equipment == nil or inventory == nil then
 		return "pick an equipment and an inventory layout"
+	end
+	if not Game.walk_to_local_bank() then
+		return "couldn't reach the bank"
 	end
 	if not Bankmain.open() then
 		return "couldn't open a bank"
@@ -1661,6 +2558,7 @@ function Game.prepare_layouts(): string?
 	if not InventoryLayout.deposit_diff(inventory) then
 		return "couldn't bank what isn't in the inventory layout"
 	end
+	Game.heal_at_bank()
 	if not InventoryLayout.withdraw(inventory) then
 		S.blocked = "the bank is missing items for the inventory layout"
 		return S.blocked
@@ -1680,17 +2578,18 @@ function Game.problem(): string?
 	if CONFIG.equipment == nil or CONFIG.inventory == nil then
 		return "pick an equipment and an inventory layout"
 	end
-	if not Quests.is_complete(monster.quest) then
+	if monster.quest and not Quests.is_complete(monster.quest) then
 		return `{monster.quest} isn't done`
 	end
 	if (Stats.real_level("Slayer") or 1) < monster.slayer then
 		return `{monster.npc}s need {monster.slayer} Slayer`
 	end
+	if Read.task_done() then
+		return `the slayer task isn't {monster.npc}s, or it is done`
+	end
 	local carried = monster.carried
-	if carried and not Read.layout_has(function(id: number): boolean
-		return id == carried.id
-	end) then
-		return `the inventory layout needs a {carried.name}`
+	if carried and not Read.layouts_bring(carried.ids) then
+		return `the layouts need a {carried.name}`
 	end
 	if CONFIG.prayers ~= nil and CONFIG.inventory ~= nil then
 		local restores = Read.layout_restores()
@@ -1699,6 +2598,38 @@ function Game.problem(): string?
 		end
 	end
 	return nil
+end
+
+function Game.hop()
+	S.hop_at = time() + Random.int(CONST.RIVALS.retry_ms[1], CONST.RIVALS.retry_ms[2])
+	Log.log(NAME, "Hopping to another world")
+	local current = WorldSwitcher.current()
+	if not WorldSwitcher.open() then
+		Game.tally(false, "The world switcher didn't open")
+		return
+	end
+	if current then
+		S.worlds_tried[current] = true
+	end
+	local fresh: { number }, quiet: { number } = {}, {}
+	for _, row in ipairs(WorldSwitcher.rows() or {}) do
+		local players = row.players or 0
+		if row.members and row.available and players > 0 and players <= CONST.RIVALS.players then
+			table.insert(quiet, row.world)
+			if not S.worlds_tried[row.world] then
+				table.insert(fresh, row.world)
+			end
+		end
+	end
+	if #fresh == 0 then
+		S.worlds_tried = {}
+	end
+	local hopped = WorldSwitcher.random(if #fresh > 0 then fresh else quiet)
+	Game.tally(hopped, "Couldn't hop to another world")
+	if hopped then
+		Log.log(NAME, `Hopped to world {WorldSwitcher.current() or "?"}`)
+		Loop.forget_the_room()
+	end
 end
 
 function Game.protect_the_way()
@@ -1784,6 +2715,7 @@ function Game.setup()
 	S.loot_hold_ms = Read.roll(CONST.LOOT_HOLD_MS)
 	local last = Chat.last_message()
 	S.chat_seen = if last then last.uid else -1
+	S.refusal_seen, S.superior.chat_seen = S.chat_seen, S.chat_seen
 end
 
 function Loop.watch_progress(s: ClientState)
@@ -1809,7 +2741,7 @@ end
 
 function Loop.track_kill()
 	local name, hp = NpcHealth.target()
-	local counts = name == Read.monster().npc
+	local counts = Read.is_foe(name)
 	if hp == nil or not (counts or (name ~= nil and name == Read.monster().shooters)) then
 		return
 	end
@@ -1824,7 +2756,8 @@ function Loop.track_kill()
 	local foe = Player.attacking()
 	S.dead = { index = if foe then foe.index else S.chosen, at = time() }
 	S.attacked_at = 0
-	S.lures, S.repel_walks = 0, 0
+	S.lures, S.repel_walks, S.moves, S.cornered_at = 0, 0, 0, -math.huge
+	S.refused = {}
 	S.last_progress_at = time()
 	if not counts then
 		Log.log(NAME, `Killed {name}, which came after us`)
@@ -1842,6 +2775,10 @@ function Loop.check_timeouts()
 		reason = `no xp for {t.idle_minutes} minutes`
 	elseif S.failures_in_row >= t.max_failures then
 		reason = `{S.failures_in_row} failures in a row`
+	elseif CONFIG.monster ~= nil and Read.task_done() then
+		Log.log(NAME, "The slayer task is done, stopping the script")
+		S.finished = true
+		return
 	elseif CONFIG.max_kills > 0 and stats.kills >= CONFIG.max_kills then
 		Log.log(NAME, `Reached {CONFIG.max_kills} kills, stopping the script`)
 		S.finished = true
@@ -1879,16 +2816,130 @@ function Loop.set_calm(calm: boolean)
 	)
 end
 
+function Loop.watch_hitpoints()
+	local hp = Player.hitpoints() or 0
+	if hp > 0 and hp < S.hitpoints and Read.roams() then
+		S.hurt_at = time()
+	end
+	S.hitpoints = hp
+end
+
+function Loop.forget_the_room()
+	S.calm, S.calm_since, S.provoked, S.hunters = Read.monster().passive == true, {}, {}, {}
+	S.hunted = { at = time(), kills = stats.kills }
+	S.stand, S.venturing = nil, false
+	S.strays, S.ignored_ms, S.settled = {}, {}, {}
+	S.crowded_since = nil
+	S.arrived = true
+end
+
+function Loop.watch_superior()
+	local name, superior = Read.monster().superior, S.superior
+	if name == nil then
+		return
+	end
+	for _, message in ipairs(Chat.new_messages(superior.chat_seen) or {}) do
+		superior.chat_seen = message.uid
+		if string.find(string.lower(message.text), CONST.SUPERIOR.text, 1, true) then
+			superior.called_at = time()
+		end
+	end
+	local mine = Read.my_index()
+	local seen: { [number]: number } = {}
+	local ours: number? = nil
+	for _, npc in ipairs(Npcs.find(name) or {}) do
+		local since = superior.seen[npc.index] or time()
+		seen[npc.index] = since
+		local called = math.abs(since - superior.called_at) <= CONST.SUPERIOR.together_ms
+		local on_us = mine ~= nil and npc.interacting_player == mine
+		if npc.index == superior.ours or (superior.ours == nil and (called or on_us)) then
+			ours = npc.index
+		end
+	end
+	if ours ~= nil and superior.ours == nil then
+		Log.log(NAME, `Our {name} is here, going for it first`)
+	end
+	superior.seen, superior.ours = seen, ours
+end
+
+function Loop.watch_rivals()
+	local mine = Read.my_index()
+	if mine == nil then
+		return
+	end
+	if Player.attacking() ~= nil or Read.hurt() or Read.pressed() then
+		S.combat_at = time()
+	end
+	local contested: { [number]: boolean } = {}
+	local rival = false
+	for _, npc in ipairs(Read.foes()) do
+		if Read.in_room(npc) and not Read.dying(npc) then
+			contested[npc.index] = true
+			rival = rival or (npc.interacting_player ~= -1 and npc.interacting_player ~= mine)
+		end
+	end
+	for _, player in ipairs(Players.find() or {}) do
+		rival = rival or (player.index ~= mine and contested[player.interacting_npc] == true)
+	end
+	if rival then
+		if S.crowded_since == nil then
+			Log.log(NAME, `Someone else is fighting the {Read.monster().npc}s`)
+		end
+		S.crowded_since, S.rival_at = S.crowded_since or time(), time()
+	elseif time() - S.rival_at >= CONST.RIVALS.forget_ms then
+		S.crowded_since = nil
+	end
+end
+
+function Loop.watch_settled(me: Tile)
+	if #S.settled > 0 and Read.keeps_calm(me, CONST.ROAM.tolerance.tiles) then
+		return
+	end
+	table.insert(S.settled, me)
+	if #S.settled > 2 then
+		table.remove(S.settled, 1)
+	end
+	S.settled_at = time()
+end
+
+function Loop.watch_ignored(npcs: { Npc }, me: Tile): boolean
+	local calm, now = CONST.ROAM.calm, time()
+	local passed = math.min(now - S.looked_at, calm.look_ms)
+	S.looked_at = now
+	if #Read.followers() > 0 or Player.attacking() ~= nil then
+		S.followed_at = now
+	end
+	local grid = Read.cover()
+	if grid == nil or now - S.followed_at < calm.settle_ms then
+		return false
+	end
+	for _, npc in ipairs(npcs) do
+		local idle = npc.interacting_player == -1 and Read.in_room(npc) and not Read.dying(npc)
+		local chaser = if idle then SafeSpot.chaser(npc, SafeSpot.size(npc)) else nil
+		if chaser and CombatSafeSpot.can_attack(grid, me, chaser, calm.tiles) then
+			S.ignored_ms[npc.index] = (S.ignored_ms[npc.index] or 0) + passed
+			if S.ignored_ms[npc.index] >= calm.ms then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 function Loop.watch_aggression(me: Tile)
 	local mine = Read.my_index()
-	local npcs = Npcs.find(Read.monster().npc)
-	if mine == nil or npcs == nil then
+	local npcs = Read.foes()
+	if mine == nil then
 		return
 	end
 	local current = Player.attacking()
 	local calm_since: { [number]: number } = {}
 	local provoked: { [number]: boolean }, hunters: { [number]: boolean } = {}, {}
 	local attacked, ignored = false, false
+	local roams = Read.roams()
+	if roams then
+		Loop.watch_settled(me)
+	end
 	for _, npc in ipairs(npcs) do
 		local index = npc.index
 		local on_me = npc.interacting_player == mine
@@ -1900,14 +2951,31 @@ function Loop.watch_aggression(me: Tile)
 		elseif on_me then
 			hunters[index] = true
 			attacked = attacked or not S.hunters[index]
-		elseif npc.interacting_player == -1 and Npcs.distance(npc, me) <= CONST.CALM.tiles then
+		elseif npc.interacting_player == -1 and Read.in_room(npc) and Npcs.distance(npc, me) <= CONST.CALM.tiles then
 			calm_since[index] = S.calm_since[index] or time()
 			ignored = ignored or time() - calm_since[index] >= CONST.CALM.ms
 		end
 	end
 	S.provoked, S.hunters = provoked, hunters
+	if roams then
+		ignored = not S.arrived and Loop.watch_ignored(npcs, me)
+	end
 	S.calm_since = if attacked then {} else calm_since
-	if attacked or ignored then
+	local outlasted = roams and time() - S.settled_at >= CONST.TOLERANCE_MS
+	local quiet = time() - S.hunted.at >= CONST.QUIET.ms
+	if attacked and S.calm and outlasted and quiet then
+		S.hunted = { at = time(), kills = stats.kills }
+		return
+	end
+	if attacked then
+		if roams and S.calm then
+			S.settled, S.settled_at = { me }, time()
+		end
+		S.ignored_ms = {}
+		S.hunted = { at = time(), kills = stats.kills }
+	end
+	local tolerated = Read.monster().passive == true or (outlasted and quiet)
+	if (roams or next(Read.monster().styles) ~= nil) and (attacked or ignored or tolerated) then
 		Loop.set_calm(not attacked)
 	end
 end
@@ -1919,7 +2987,7 @@ function Loop.consumable_due(): ("EAT" | "DRINK")?
 	if Read.low_hitpoints() and Read.food() ~= nil then
 		return "EAT"
 	end
-	if Read.prays_here() and (Prayer.points() or 0) <= S.restore_at and Read.restore() ~= nil then
+	if Read.relies_on_prayer() and (Prayer.points() or 0) <= S.restore_at and Read.restore() ~= nil then
 		return "DRINK"
 	end
 	return nil
@@ -1939,11 +3007,11 @@ function Loop.supplies_state(): State?
 		end
 		return "LEAVE"
 	end
-	if Read.prays_here() and (Prayer.points() or 0) <= S.restore_at then
+	if Read.relies_on_prayer() and (Prayer.points() or 0) <= S.restore_at then
 		if Read.restores_left() > Read.monster().reserve then
 			return "DRINK"
 		end
-		if Read.layout_has_restores() and not Read.sheltered() then
+		if Read.layout_has_restores() and (not Read.sheltered() or Read.roams()) then
 			S.restock = "out of prayer restores"
 			return "LEAVE"
 		end
@@ -2007,7 +3075,11 @@ function Loop.cover_state(me: Tile): State
 end
 
 function Loop.tend_prayers()
+	Loop.watch_hitpoints()
 	local me = Read.position()
+	if me and Read.roams() and Read.in_area(me) then
+		Loop.watch_settled(me)
+	end
 	local leg = if me then Read.leg(me) else nil
 	if leg == nil or not leg.dangerous or time() < S.tend_at then
 		return
@@ -2045,10 +3117,63 @@ function Loop.passage_state(leg: Leg): State?
 	return if Loop.prayers_due() then "PRAY" else "ENTER"
 end
 
+function Loop.watch_refusals()
+	local refusal = CONST.ROAM.refused
+	for _, message in ipairs(Chat.new_messages(S.refusal_seen) or {}) do
+		S.refusal_seen = message.uid
+		local chosen = S.chosen
+		if chosen and string.find(string.lower(message.text), refusal.text, 1, true) then
+			S.refused[chosen] = time() + refusal.ms
+			S.attacked_at, S.strays = 0, {}
+			Log.log(NAME, "Something else is already fighting us, looking for that one")
+		end
+	end
+end
+
+function Loop.roam_state(me: Tile): State
+	Loop.watch_refusals()
+	local foe, grid = Read.pursuer(me), Read.cover()
+	if foe == nil or grid == nil then
+		local shot = Player.attacking()
+		if Read.fighting_refused() then
+			return "FIGHT"
+		end
+		if shot ~= nil and not Read.dying(shot) and time() - S.attacked_at < CONST.ATTACK_GAP_MS then
+			return "FIGHT"
+		end
+		if Player.attacking() == nil and Read.alchable() ~= nil then
+			return "ALCH"
+		end
+		if Player.attacking() == nil and Read.bearer_due() then
+			return "FILL_BEARER"
+		end
+		return if Player.attacking() == nil and Read.hop_due() then "HOP" else "ENGAGE"
+	end
+	local held = Read.held(foe, me) and (S.calm or Read.on_known_stand(me))
+	if held then
+		S.stand, S.moves = me, 0
+	end
+	if not held and time() - S.cornered_at >= CONST.ROAM.cornered_ms then
+		return "ENGAGE"
+	end
+	if not Read.shootable(foe, grid, me) then
+		return if time() - S.fought_at < CONST.STRAY_MS then "FIGHT" else "ENGAGE"
+	end
+	S.fought_at = time()
+	local current = Player.attacking()
+	return if current ~= nil and current.index == foe.index then "FIGHT" else "SHOOT"
+end
+
 function Loop.area_state(me: Tile): State
+	if Read.covered(me) then
+		S.venturing = false
+	end
+	Loop.watch_superior()
+	Loop.watch_hitpoints()
 	Loop.track_kill()
-	if next(Read.monster().styles) ~= nil then
-		Loop.watch_aggression(me)
+	Loop.watch_aggression(me)
+	if Read.roams() or Read.monster().rivals then
+		Loop.watch_rivals()
 	end
 	local treasure = Read.loot(me)
 	if treasure ~= nil and Read.notable(treasure) and not Read.watched(treasure) then
@@ -2083,7 +3208,8 @@ function Loop.area_state(me: Tile): State
 	if time() - S.consumed_at >= CONST.CONSUME_GAP_MS and Read.boost() ~= nil then
 		return "BOOST"
 	end
-	if #Read.leftovers() > 0 then
+	local on_stand = Read.roams() and Read.covered(me)
+	if not on_stand and #Read.leftovers() > 0 then
 		return "TIDY"
 	end
 	if Inventory.contains_any(CONST.CLOSED_HERB_SACKS) then
@@ -2096,10 +3222,13 @@ function Loop.area_state(me: Tile): State
 	if (Read.retaliates() and retaliates == false) or (CONFIG.safespot ~= nil and retaliates == true) then
 		return "SET_RETALIATE"
 	end
+	if Read.roams() then
+		return Loop.roam_state(me)
+	end
 	if CONFIG.safespot ~= nil then
 		return Loop.cover_state(me)
 	end
-	local current = Read.fighting()
+	local current = if Read.at_ease() then nil else Read.fighting()
 	if current ~= nil then
 		S.fought_at = time()
 	end
@@ -2109,7 +3238,13 @@ function Loop.area_state(me: Tile): State
 	if current == nil and Read.alchable() ~= nil then
 		return "ALCH"
 	end
-	return if Read.retaliating() then "FIGHT" else "ATTACK"
+	if current == nil and Read.bearer_due() then
+		return "FILL_BEARER"
+	end
+	if Read.retaliating() then
+		return "FIGHT"
+	end
+	return if current == nil and Read.attackers() == 0 and Read.hop_due() then "HOP" else "ATTACK"
 end
 
 function Loop.get_state(): State
@@ -2139,8 +3274,7 @@ function Loop.get_state(): State
 	if leg and leg.onward == nil then
 		return Loop.area_state(me)
 	end
-	S.calm, S.calm_since, S.provoked, S.hunters = false, {}, {}, {}
-	S.stand = nil
+	Loop.forget_the_room()
 	if leg then
 		local urgent = Loop.passage_state(leg)
 		if urgent then
@@ -2164,13 +3298,29 @@ function Loop.get_state(): State
 	return Loop.consumable_due() or "ENTER"
 end
 
-function Loop.flick()
+function Loop.flick(condition: () -> boolean, longest_ms: number)
 	local began = time()
 	S.flicking = true
 	PrayerFlick.wait_while(function(): boolean
-		return time() - began < CONST.FLICK_MS and Loop.get_state() == "FIGHT"
+		return time() - began < longest_ms and condition()
 	end, { mode = Read.flick_mode })
 	S.flicking = false
+end
+
+function Loop.wait_for_drops()
+	if Read.can_flick() and Read.flick_mode() == "one_tick" then
+		Loop.flick(function(): boolean
+			return Read.lying_dead() and not Read.low_hitpoints()
+		end, CONST.DEATH_MS)
+	else
+		Game.wait_until(function(): boolean
+			return not Read.lying_dead() or Loop.prayers_due()
+		end, CONST.DEATH_MS)
+		if Loop.prayers_due() then
+			return
+		end
+	end
+	Random.sleep(CONST.DROP_SETTLE_MS[1], CONST.DROP_SETTLE_MS[2])
 end
 
 Handler.states = {
@@ -2181,7 +3331,14 @@ Handler.states = {
 		Game.sign_in()
 	end,
 	UNPRAY = function()
-		Log.log(NAME, "Away from the monsters, turning the prayers off")
+		if not Read.at_ease() then
+			Log.log(
+				NAME,
+				if Read.in_cover()
+					then "Nothing can reach the safespot, turning the prayers off"
+					else "Away from the monsters, turning the prayers off"
+			)
+		end
 		Game.tally(Game.prayers_off(), "The prayers didn't turn off")
 	end,
 	SET_QUICK_PRAYERS = function()
@@ -2198,9 +3355,14 @@ Handler.states = {
 		if problem then
 			return
 		end
-		S.restock, S.last_progress_at = nil, time()
+		S.restock, S.last_progress_at, S.bearer_misses = nil, time(), 0
 		if S.stop_after_bank then
 			S.blocked, S.finished = S.stop_after_bank, true
+			return
+		end
+		if S.done_after_bank then
+			Log.log(NAME, "The unique drop is in the bank, stopping the script")
+			S.finished = true
 			return
 		end
 		Antiban.do_antiban()
@@ -2220,8 +3382,10 @@ Handler.states = {
 	end,
 	LEAVE = function()
 		Log.log(NAME, `Leaving to bank: {S.restock}`)
+		Game.step_out()
 		Game.sweep_loot()
-		Game.tally(Bankmain.travel() or Game.climb_out(), "Couldn't get out")
+		local teleported = Read.monster().bank == nil and Bankmain.travel()
+		Game.tally(teleported or Game.climb_out(), "Couldn't get out")
 	end,
 	EAT = function()
 		local slot = Read.food()
@@ -2266,6 +3430,7 @@ Handler.states = {
 		local me = Read.position()
 		local item = if me then Read.loot(me) else nil
 		if item then
+			Game.step_out()
 			Game.loot(item)
 			S.loot_hold_ms = Read.roll(CONST.LOOT_HOLD_MS)
 		end
@@ -2275,6 +3440,9 @@ Handler.states = {
 		if slot ~= nil then
 			Game.alch(slot)
 		end
+	end,
+	FILL_BEARER = function()
+		Game.tally(Game.fill_bearer(), "The soul bearer didn't take the heads")
 	end,
 	RETURN = function()
 		local spot = Read.monster().spot
@@ -2331,12 +3499,70 @@ Handler.states = {
 		Log.log(NAME, `Luring the {Read.monster().npc}s around the safespot again`)
 		Game.tally(Game.relure(), "Couldn't lure them again")
 	end,
+	ENGAGE = function()
+		if time() - S.dead.at < CONST.DEATH_MS and Read.lying_dead() then
+			Loop.wait_for_drops()
+			return
+		end
+		local me, safespot = Read.position(), CONFIG.safespot
+		if me == nil or safespot == nil then
+			return
+		end
+		local pursuer = Read.pursuer(me)
+		if pursuer then
+			Game.shake_off(pursuer, me)
+			return
+		end
+		if not Read.inside_area(me, safespot.room) then
+			Game.tally(Game.stand_at(Read.any_of(safespot.stands)), "Couldn't reach the safespot")
+			return
+		end
+		local foe, tile = Read.next_foe(me)
+		if foe then
+			Game.engage(foe, tile)
+			return
+		end
+		local stand = if S.calm or Read.on_known_stand(me) then nil else Read.nearest_stand(me)
+		if stand then
+			Game.tally(Game.stand_at(stand), "Couldn't reach the safespot")
+			return
+		end
+		Antiban.do_async_tasks("game")
+		if not Antiban.do_antiban() then
+			Random.sleep(300, 700)
+		end
+	end,
+	HOP = function()
+		local me = Read.position()
+		if me == nil then
+			return
+		end
+		if time() - S.dead.at < CONST.DEATH_MS and Read.lying_dead() then
+			Loop.wait_for_drops()
+			return
+		end
+		local stand = if Read.covered(me) then nil else Read.nearest_stand(me)
+		if stand then
+			Game.tally(Game.stand_at(stand), "Couldn't reach the safespot")
+			return
+		end
+		if time() - S.combat_at < CONST.RIVALS.combat_ms then
+			Random.sleep(300, 700)
+			return
+		end
+		Game.hop()
+	end,
+	SHOOT = function()
+		local me = Read.position()
+		local foe = if me then Read.pursuer(me) else nil
+		if foe and time() - S.attacked_at >= CONST.ATTACK_GAP_MS then
+			Log.log(NAME, `Attacking {foe.name} {foe.id} at {foe.x}, {foe.y}`)
+			Game.tally(Game.attack(foe), `Couldn't attack {foe.name}`)
+		end
+	end,
 	ATTACK = function()
 		if time() - S.dead.at < CONST.DEATH_MS and Read.lying_dead() then
-			Game.wait_until(function(): boolean
-				return not Read.lying_dead()
-			end, CONST.DEATH_MS)
-			Random.sleep(CONST.DROP_SETTLE_MS[1], CONST.DROP_SETTLE_MS[2])
+			Loop.wait_for_drops()
 			return
 		end
 		if time() - S.attacked_at < CONST.ATTACK_GAP_MS then
@@ -2351,13 +3577,21 @@ Handler.states = {
 			end
 			return
 		end
+		if Read.at_ease() then
+			S.attacked_at = time()
+			if Loop.prayers_due() then
+				Handler.states.PRAY()
+			end
+		end
 		Log.log(NAME, `Attacking {foe.name} {foe.id} at {foe.x}, {foe.y}`)
 		Game.tally(Game.attack(foe), `Couldn't attack {foe.name}`)
 	end,
 	FIGHT = function()
 		Antiban.do_async_tasks("game")
 		if Read.can_flick() then
-			Loop.flick()
+			Loop.flick(function(): boolean
+				return Loop.get_state() == "FIGHT"
+			end, CONST.FLICK_MS)
 		else
 			Random.sleep(100, 300)
 		end
@@ -2415,6 +3649,7 @@ function Loop.main()
 			Loop.restore_tabs()
 		end
 		Handler.states[state]()
+		Game.show_plan()
 
 		Antiban.do_async_tasks("outside")
 		sleep(Random.int(60, 140))
@@ -2429,6 +3664,7 @@ function Loop.run()
 		S.restock = "the layouts aren't on"
 	end
 	S.last_progress_at, S.failures_in_row, S.fought_at = time(), 0, time()
+	S.hunted.at = time()
 	Loop.hook_antiban_timeouts()
 
 	local ok, err = pcall(Loop.main)

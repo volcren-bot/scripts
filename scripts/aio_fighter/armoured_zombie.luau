@@ -12,6 +12,7 @@ local ArmouredZombie: Monster.Monster = {
 	},
 	quest = "Defender of Varrock",
 	slayer = 1,
+	task = 10,
 	spot = { x = 3561, y = 4556, plane = 0, reach = 7 },
 	safespot = nil,
 	refuge = nil,

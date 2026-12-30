@@ -15,7 +15,13 @@
 				"label": "Monster",
 				"options": [
 					"Armoured zombie (Zemouregal's Base)",
-					"Warped creatures (Poison Waste Dungeon)"
+					"Warped creatures (Poison Waste Dungeon)",
+					"Hellhounds (Stronghold Slayer Cave, slayer task)",
+					"Fire giants (Stronghold Slayer Cave, slayer task)",
+					"Bloodvelds (Stronghold Slayer Cave, slayer task)",
+					"Aberrant spectres (Stronghold Slayer Cave, slayer task)",
+					"Black demons (Catacombs of Kourend)",
+					"Cave horrors (Mos Le'Harmless Cave)"
 				],
 				"default": "Armoured zombie (Zemouregal's Base)"
 			},
@@ -70,7 +76,13 @@
 				"default": false,
 				"visible_when": {
 					"id": "monster",
-					"equals": "Warped creatures (Poison Waste Dungeon)"
+					"equals": [
+						"Warped creatures (Poison Waste Dungeon)",
+						"Hellhounds (Stronghold Slayer Cave, slayer task)",
+						"Fire giants (Stronghold Slayer Cave, slayer task)",
+						"Bloodvelds (Stronghold Slayer Cave, slayer task)",
+						"Cave horrors (Mos Le'Harmless Cave)"
+					]
 				}
 			},
 			{
@@ -108,6 +120,47 @@
 						"equals": true
 					}
 				]
+			},
+			{
+				"kind": "label",
+				"text": "Shoots each one from the nearest tile where it gets stuck behind the walls on its way to you. Needs a ranged weapon. Protect from Melee is added to the prayers and used on the way in, between tiles while they are aggressive or one follows, and when one can reach the tile. Hops worlds when someone else fights the same monsters there.",
+				"visible_when": [
+					{
+						"id": "monster",
+						"equals": [
+							"Hellhounds (Stronghold Slayer Cave, slayer task)",
+							"Fire giants (Stronghold Slayer Cave, slayer task)",
+							"Bloodvelds (Stronghold Slayer Cave, slayer task)",
+							"Cave horrors (Mos Le'Harmless Cave)"
+						]
+					},
+					{
+						"id": "safespotting",
+						"equals": true
+					}
+				]
+			},
+			{
+				"kind": "label",
+				"text": "Only on a hellhound slayer task, so it stops when the task is done. Takes everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Hellhounds (Stronghold Slayer Cave, slayer task)"
+				}
+			},
+			{
+				"kind": "label",
+				"text": "Needs Cabin Fever done, 58 Slayer and a lit light source. Their scream takes 10% of your Hitpoints unless you pray Protect from Melee, and a witchwood icon weakens it. Takes teak logs, limpwurt roots and everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Cave horrors (Mos Le'Harmless Cave)"
+				}
+			},
+			{
+				"id": "slayer_task",
+				"kind": "check",
+				"label": "Slayer task (only fights your assigned monster, stops when the task is done)",
+				"default": false
 			},
 			{
 				"kind": "label",
@@ -239,6 +292,218 @@
 						"equals": "Warped terrorbirds"
 					}
 				]
+			},
+			{
+				"id": "equipment_hellhound",
+				"kind": "equipment",
+				"label": "Equipment",
+				"row": "layouts_hellhound",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Hellhounds (Stronghold Slayer Cave, slayer task)"
+				}
+			},
+			{
+				"id": "inventory_hellhound",
+				"kind": "inventory",
+				"label": "Inventory",
+				"row": "layouts_hellhound",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Hellhounds (Stronghold Slayer Cave, slayer task)"
+				}
+			},
+			{
+				"id": "prayers_hellhound",
+				"kind": "prayer",
+				"label": "Prayers",
+				"row": "layouts_hellhound",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Hellhounds (Stronghold Slayer Cave, slayer task)"
+				}
+			},
+			{
+				"kind": "label",
+				"text": "Only on a fire giant slayer task, so it stops when the task is done. Takes everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Fire giants (Stronghold Slayer Cave, slayer task)"
+				}
+			},
+			{
+				"id": "equipment_fire_giant",
+				"kind": "equipment",
+				"label": "Equipment",
+				"row": "layouts_fire_giant",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Fire giants (Stronghold Slayer Cave, slayer task)"
+				}
+			},
+			{
+				"id": "inventory_fire_giant",
+				"kind": "inventory",
+				"label": "Inventory",
+				"row": "layouts_fire_giant",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Fire giants (Stronghold Slayer Cave, slayer task)"
+				}
+			},
+			{
+				"id": "prayers_fire_giant",
+				"kind": "prayer",
+				"label": "Prayers",
+				"row": "layouts_fire_giant",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Fire giants (Stronghold Slayer Cave, slayer task)"
+				}
+			},
+			{
+				"kind": "label",
+				"text": "Only on a bloodveld slayer task, so it stops when the task is done. Takes everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Bloodvelds (Stronghold Slayer Cave, slayer task)"
+				}
+			},
+			{
+				"id": "equipment_bloodveld",
+				"kind": "equipment",
+				"label": "Equipment",
+				"row": "layouts_bloodveld",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Bloodvelds (Stronghold Slayer Cave, slayer task)"
+				}
+			},
+			{
+				"id": "inventory_bloodveld",
+				"kind": "inventory",
+				"label": "Inventory",
+				"row": "layouts_bloodveld",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Bloodvelds (Stronghold Slayer Cave, slayer task)"
+				}
+			},
+			{
+				"id": "prayers_bloodveld",
+				"kind": "prayer",
+				"label": "Prayers",
+				"row": "layouts_bloodveld",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Bloodvelds (Stronghold Slayer Cave, slayer task)"
+				}
+			},
+			{
+				"kind": "label",
+				"text": "Only on an aberrant spectre slayer task, so it stops when the task is done. Wear a nose peg or a Slayer helmet and use Protect from Magic. Hops worlds when someone else fights them there. Takes everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Aberrant spectres (Stronghold Slayer Cave, slayer task)"
+				}
+			},
+			{
+				"id": "equipment_aberrant_spectre",
+				"kind": "equipment",
+				"label": "Equipment",
+				"row": "layouts_aberrant_spectre",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Aberrant spectres (Stronghold Slayer Cave, slayer task)"
+				}
+			},
+			{
+				"id": "inventory_aberrant_spectre",
+				"kind": "inventory",
+				"label": "Inventory",
+				"row": "layouts_aberrant_spectre",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Aberrant spectres (Stronghold Slayer Cave, slayer task)"
+				}
+			},
+			{
+				"id": "prayers_aberrant_spectre",
+				"kind": "prayer",
+				"label": "Prayers",
+				"row": "layouts_aberrant_spectre",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Aberrant spectres (Stronghold Slayer Cave, slayer task)"
+				}
+			},
+			{
+				"kind": "label",
+				"text": "Goes in through the statue in the courtyard of Kourend Castle. It is multicombat and lesser demons join in, so use Protect from Melee. Hops worlds when someone else fights them there. Takes ancient shards, dark totem pieces, everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Black demons (Catacombs of Kourend)"
+				}
+			},
+			{
+				"id": "equipment_black_demon",
+				"kind": "equipment",
+				"label": "Equipment",
+				"row": "layouts_black_demon",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Black demons (Catacombs of Kourend)"
+				}
+			},
+			{
+				"id": "inventory_black_demon",
+				"kind": "inventory",
+				"label": "Inventory",
+				"row": "layouts_black_demon",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Black demons (Catacombs of Kourend)"
+				}
+			},
+			{
+				"id": "prayers_black_demon",
+				"kind": "prayer",
+				"label": "Prayers",
+				"row": "layouts_black_demon",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Black demons (Catacombs of Kourend)"
+				}
+			},
+			{
+				"id": "equipment_cave_horror",
+				"kind": "equipment",
+				"label": "Equipment",
+				"row": "layouts_cave_horror",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Cave horrors (Mos Le'Harmless Cave)"
+				}
+			},
+			{
+				"id": "inventory_cave_horror",
+				"kind": "inventory",
+				"label": "Inventory",
+				"row": "layouts_cave_horror",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Cave horrors (Mos Le'Harmless Cave)"
+				}
+			},
+			{
+				"id": "prayers_cave_horror",
+				"kind": "prayer",
+				"label": "Prayers",
+				"row": "layouts_cave_horror",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Cave horrors (Mos Le'Harmless Cave)"
+				}
 			},
 			{
 				"id": "flick_prayers",
@@ -373,6 +638,12 @@
 				"min": 0,
 				"max": 100000,
 				"integer": true
+			},
+			{
+				"id": "stop_after_unique",
+				"kind": "check",
+				"label": "Stop after banking a unique drop",
+				"default": false
 			}
 		]
 	},
@@ -387,7 +658,8 @@
 		],
 		"uniques": [
 			28813,
-			28583
+			28583,
+			8901
 		]
 	}
 }

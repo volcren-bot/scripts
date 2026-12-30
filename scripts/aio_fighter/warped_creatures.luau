@@ -4,7 +4,7 @@ local Monster = require("./monster")
 local SETTING = "Warped creatures (Poison Waste Dungeon)"
 local QUEST = "The Path of Glouphrie"
 local SLAYER = 56
-local CHIME = { id = 28577, name = "crystal chime" }
+local CHIME = { ids = { 28577 }, name = "crystal chime" }
 local TAR = { first = 49789, last = 49810, corners = { 49783, 49805, 49806 } }
 
 local ENTRANCE: Monster.Passage = { id = 49868, option = "Enter", x = 2321, y = 3100, plane = 0, near = 4 }
@@ -84,6 +84,7 @@ local ShelteredTortoise: Monster.Monster = {
 	styles = {},
 	quest = QUEST,
 	slayer = SLAYER,
+	task = 122,
 	carried = CHIME,
 	spot = { x = 1502, y = 4281, plane = 1, reach = 12 },
 	safespot = {
@@ -153,6 +154,7 @@ local WarpedTortoise: Monster.Monster = {
 	styles = {},
 	quest = QUEST,
 	slayer = SLAYER,
+	task = 122,
 	carried = CHIME,
 	spot = { x = 1481, y = 4239, plane = 1, reach = 8 },
 	safespot = nil,
@@ -174,6 +176,7 @@ local WarpedTerrorbird: Monster.Monster = {
 	styles = {},
 	quest = QUEST,
 	slayer = SLAYER,
+	task = 122,
 	carried = CHIME,
 	spot = { x = 1482, y = 4280, plane = 1, reach = 6 },
 	safespot = {

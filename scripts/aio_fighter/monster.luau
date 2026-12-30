@@ -3,7 +3,15 @@ export type Style = "melee" | "ranged" | "magic"
 
 export type Tile = { x: number, y: number, plane: number }
 
-export type Passage = { id: number, option: string, x: number, y: number, plane: number, near: number }
+export type Passage = {
+	id: number,
+	option: string,
+	x: number,
+	y: number,
+	plane: number,
+	near: number,
+	confirm: string?,
+}
 
 export type Area = { x1: number, y1: number, x2: number, y2: number, plane: number }
 
@@ -14,6 +22,7 @@ export type Safespot = {
 	stands: { Tile },
 	repel: { Tile }?,
 	lures: { Tile },
+	anywhere: boolean?,
 	lane: Area?,
 	range: number,
 	protection: string?,
@@ -26,21 +35,30 @@ export type Monster = {
 	creature: string?,
 	key: string,
 	npc: string,
+	superior: string?,
 	shooters: string?,
 	styles: { [Style]: { number } },
-	quest: string,
+	quest: string?,
 	slayer: number,
-	carried: { id: number, name: string }?,
+	task: number,
+	task_only: boolean?,
+	rivals: boolean?,
+	loot_by_worth: boolean?,
+	flick_every_tick: boolean?,
+	passive: boolean?,
+	carried: { ids: { number }, name: string }?,
 	spot: { x: number, y: number, plane: number, reach: number },
 	safespot: Safespot?,
 	refuge: Refuge?,
 	when_safespotting: Monster?,
+	bank: Tile?,
 	entrance: Passage,
 	legs: { Leg },
 	reserve: number,
 	travel_protection: string?,
 	hazards: { [number]: boolean },
 	notable: { string },
+	always_loot: { string }?,
 }
 
 return {}
