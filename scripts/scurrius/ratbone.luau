@@ -232,7 +232,7 @@ local function hop(): boolean
 	end
 	local current = WorldSwitcher.current()
 	local worlds: { number } = {}
-	for _, row in ipairs(WorldSwitcher.rows(true) or {}) do
+	for _, row in ipairs(WorldSwitcher.rows() or {}) do
 		if row.available and row.members and row.world ~= current and not WorldSwitcher.is_blocked(row.world) then
 			table.insert(worlds, row.world)
 		end
