@@ -21,7 +21,10 @@
 					"Bloodvelds (Stronghold Slayer Cave, slayer task)",
 					"Aberrant spectres (Stronghold Slayer Cave, slayer task)",
 					"Black demons (Catacombs of Kourend)",
-					"Cave horrors (Mos Le'Harmless Cave)"
+					"Cave horrors (Mos Le'Harmless Cave)",
+					"Kalphite workers (Kalphite Cave, slayer task)",
+					"Ankous (Catacombs of Kourend)",
+					"Mutated bloodvelds (Catacombs of Kourend)"
 				],
 				"default": "Armoured zombie (Zemouregal's Base)"
 			},
@@ -142,7 +145,7 @@
 			},
 			{
 				"kind": "label",
-				"text": "Only on a hellhound slayer task, so it stops when the task is done. Takes everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
+				"text": "Only on a hellhound slayer task, so it stops when the task is done. Takes everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops except mithril battleaxes worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
 				"visible_when": {
 					"id": "monster",
 					"equals": "Hellhounds (Stronghold Slayer Cave, slayer task)"
@@ -150,7 +153,7 @@
 			},
 			{
 				"kind": "label",
-				"text": "Needs Cabin Fever done, 58 Slayer and a lit light source. Their scream takes 10% of your Hitpoints unless you pray Protect from Melee, and a witchwood icon weakens it. Takes teak logs, limpwurt roots and everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
+				"text": "Needs Cabin Fever done, 58 Slayer and a lit light source. Their scream takes 10% of your Hitpoints unless you pray Protect from Melee, and a witchwood icon weakens it. Takes teak logs, limpwurt roots and everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops except mithril battleaxes worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
 				"visible_when": {
 					"id": "monster",
 					"equals": "Cave horrors (Mos Le'Harmless Cave)"
@@ -325,7 +328,7 @@
 			},
 			{
 				"kind": "label",
-				"text": "Only on a fire giant slayer task, so it stops when the task is done. Takes everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
+				"text": "Only on a fire giant slayer task, so it stops when the task is done. Takes everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops except mithril battleaxes worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
 				"visible_when": {
 					"id": "monster",
 					"equals": "Fire giants (Stronghold Slayer Cave, slayer task)"
@@ -363,7 +366,7 @@
 			},
 			{
 				"kind": "label",
-				"text": "Only on a bloodveld slayer task, so it stops when the task is done. Takes everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
+				"text": "Only on a bloodveld slayer task, so it stops when the task is done. Takes everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops except mithril battleaxes worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
 				"visible_when": {
 					"id": "monster",
 					"equals": "Bloodvelds (Stronghold Slayer Cave, slayer task)"
@@ -401,7 +404,7 @@
 			},
 			{
 				"kind": "label",
-				"text": "Only on an aberrant spectre slayer task, so it stops when the task is done. Wear a nose peg or a Slayer helmet and use Protect from Magic. Hops worlds when someone else fights them there. Takes everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
+				"text": "Only on an aberrant spectre slayer task, so it stops when the task is done. Wear a nose peg or a Slayer helmet and use Protect from Magic. Hops worlds when someone else fights them there. Takes everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops except mithril battleaxes worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
 				"visible_when": {
 					"id": "monster",
 					"equals": "Aberrant spectres (Stronghold Slayer Cave, slayer task)"
@@ -439,7 +442,7 @@
 			},
 			{
 				"kind": "label",
-				"text": "Goes in through the statue in the courtyard of Kourend Castle. It is multicombat and lesser demons join in, so use Protect from Melee. Hops worlds when someone else fights them there. Takes ancient shards, dark totem pieces, everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
+				"text": "Goes in through the statue in the courtyard of Kourend Castle. It is multicombat and lesser demons join in, so use Protect from Melee. Hops worlds when someone else fights them there. Takes ancient shards, dark totem pieces, everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops except mithril battleaxes worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
 				"visible_when": {
 					"id": "monster",
 					"equals": "Black demons (Catacombs of Kourend)"
@@ -473,6 +476,120 @@
 				"visible_when": {
 					"id": "monster",
 					"equals": "Black demons (Catacombs of Kourend)"
+				}
+			},
+			{
+				"kind": "label",
+				"text": "Only on a kalphite slayer task, so it stops when the task is done. Hops worlds when someone else fights them there. Takes everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops except mithril battleaxes worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Kalphite workers (Kalphite Cave, slayer task)"
+				}
+			},
+			{
+				"id": "equipment_kalphite",
+				"kind": "equipment",
+				"label": "Equipment",
+				"row": "layouts_kalphite",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Kalphite workers (Kalphite Cave, slayer task)"
+				}
+			},
+			{
+				"id": "inventory_kalphite",
+				"kind": "inventory",
+				"label": "Inventory",
+				"row": "layouts_kalphite",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Kalphite workers (Kalphite Cave, slayer task)"
+				}
+			},
+			{
+				"id": "prayers_kalphite",
+				"kind": "prayer",
+				"label": "Prayers",
+				"row": "layouts_kalphite",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Kalphite workers (Kalphite Cave, slayer task)"
+				}
+			},
+			{
+				"kind": "label",
+				"text": "Goes in through the statue in the courtyard of Kourend Castle. It is multicombat, so use Protect from Melee. Hops worlds when someone else fights them there. Takes ancient shards, dark totem pieces, everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops except mithril battleaxes worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Ankous (Catacombs of Kourend)"
+				}
+			},
+			{
+				"id": "equipment_ankou",
+				"kind": "equipment",
+				"label": "Equipment",
+				"row": "layouts_ankou",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Ankous (Catacombs of Kourend)"
+				}
+			},
+			{
+				"id": "inventory_ankou",
+				"kind": "inventory",
+				"label": "Inventory",
+				"row": "layouts_ankou",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Ankous (Catacombs of Kourend)"
+				}
+			},
+			{
+				"id": "prayers_ankou",
+				"kind": "prayer",
+				"label": "Prayers",
+				"row": "layouts_ankou",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Ankous (Catacombs of Kourend)"
+				}
+			},
+			{
+				"kind": "label",
+				"text": "Goes in through the statue in the courtyard of Kourend Castle. It is multicombat, so use Protect from Melee. Hops worlds when someone else fights them there. Kills superiors that appear for you. Takes ancient shards, dark totem pieces, superior uniques, everything that goes into a carried herb sack, seed box, gem bag or soul bearer except potato, cabbage, tomato, strawberry and sweetcorn seeds, other drops except mithril battleaxes worth 1,000 coins, or 300 when they stack, and alchs what alchs for over 1,000.",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Mutated bloodvelds (Catacombs of Kourend)"
+				}
+			},
+			{
+				"id": "equipment_mutated_bloodveld",
+				"kind": "equipment",
+				"label": "Equipment",
+				"row": "layouts_mutated_bloodveld",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Mutated bloodvelds (Catacombs of Kourend)"
+				}
+			},
+			{
+				"id": "inventory_mutated_bloodveld",
+				"kind": "inventory",
+				"label": "Inventory",
+				"row": "layouts_mutated_bloodveld",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Mutated bloodvelds (Catacombs of Kourend)"
+				}
+			},
+			{
+				"id": "prayers_mutated_bloodveld",
+				"kind": "prayer",
+				"label": "Prayers",
+				"row": "layouts_mutated_bloodveld",
+				"visible_when": {
+					"id": "monster",
+					"equals": "Mutated bloodvelds (Catacombs of Kourend)"
 				}
 			},
 			{

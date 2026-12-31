@@ -5,6 +5,7 @@ local sleep = Host.sleep
 local time = Host.time
 type ClientState = Host.ClientState
 local AberrantSpectre = require("./aberrant_spectre")
+local Ankou = require("./ankou")
 local Antiban = require("@volcren/antiban")
 local AntibanTasks = require("@volcren/antiban_tasks")
 local ArmouredZombie = require("./armoured_zombie")
@@ -31,11 +32,13 @@ local Hellhound = require("./hellhound")
 local Inventory = require("@volcren/inventory")
 local InventoryLayout = require("@volcren/inventory_layout")
 local ItemData = require("@volcren/item_data")
+local Kalphite = require("./kalphite")
 local Log = require("@volcren/log")
 local Login = require("@volcren/login")
 local Loot = require("@volcren/loot")
 local Magic = require("@volcren/magic")
 local Monster = require("./monster")
+local MutatedBloodveld = require("./mutated_bloodveld")
 local Notify = require("@volcren/notify")
 local NpcHealth = require("@volcren/npc_health")
 local Npcs = require("@volcren/npcs")
@@ -47,6 +50,7 @@ local PrayerFlick = require("@volcren/prayer_flick")
 local PrayerLayout = require("@volcren/prayer_layout")
 local Quests = require("@volcren/quests")
 local Random = require("@volcren/random")
+local Runepouch = require("@volcren/runepouch")
 local SafeSpot = require("@volcren/safespot")
 local Stats = require("@volcren/stats")
 local StatsReport = require("@volcren/stats_report")
@@ -80,6 +84,9 @@ local MONSTERS: { Monster } = {
 	AberrantSpectre,
 	BlackDemon,
 	CaveHorror,
+	Kalphite,
+	Ankou,
+	MutatedBloodveld,
 }
 
 local CONST = {
@@ -95,7 +102,14 @@ local CONST = {
 	BOOST_LEFT_PERCENT = { mode = 50, min = 30, max = 70 },
 	UNLISTED_WORTH = 1000,
 	STACK_WORTH = 300,
-	SKIPPED_SEEDS = { "potato seed", "cabbage seed", "tomato seed", "strawberry seed", "sweetcorn seed" },
+	SKIPPED_DROPS = {
+		"potato seed",
+		"cabbage seed",
+		"tomato seed",
+		"strawberry seed",
+		"sweetcorn seed",
+		"mithril battleaxe",
+	},
 	ALCH_WORTH = 1000,
 	CONTAINERS = {
 		{ holds = "^grimy ", items = { "Open silklined herb sack", "Open herb sack" } },
@@ -1637,6 +1651,19 @@ function Read.task_done(): boolean
 	return left ~= nil and creature ~= nil and (left <= 0 or creature ~= Read.monster().task)
 end
 
+function Read.can_alch(): boolean
+	local spell = Magic.spell(CONST.ALCH.spell)
+	if spell == nil or (Stats.level("Magic") or 0) < spell.level then
+		return false
+	end
+	for _, rune in ipairs(spell.runes) do
+		if (Inventory.count_ex(rune.item) or 0) + Runepouch.quantity(rune.item) < rune.amount then
+			return Magic.can_cast(spell)
+		end
+	end
+	return true
+end
+
 function Read.alchable(): number?
 	for _, item in ipairs(Inventory.items() or {}) do
 		local wanted = item.name ~= nil
@@ -1646,7 +1673,7 @@ function Read.alchable(): number?
 				return id == item.id
 			end)
 		if wanted then
-			return if Magic.can_cast(CONST.ALCH.spell) then item.slot else nil
+			return if Read.can_alch() then item.slot else nil
 		end
 	end
 	return nil
@@ -1673,7 +1700,7 @@ function Read.picked(item: GroundItem): boolean
 		return true
 	end
 	if Read.monster().loot_by_worth then
-		if table.find(CONST.SKIPPED_SEEDS, string.lower(name)) then
+		if table.find(CONST.SKIPPED_DROPS, string.lower(name)) then
 			return false
 		end
 		if Read.stored(name) then
@@ -2242,7 +2269,11 @@ function Game.alch(slot: number)
 	end
 	local before = Inventory.count_ex(item.id) or 0
 	Log.log(NAME, `High alching {item.name or item.id}`)
-	local alched = Magic.cast(CONST.ALCH.spell)
+	local alched = Magic.open()
+		and Game.wait_until(function(): boolean
+			return Magic.can_cast(CONST.ALCH.spell)
+		end, CONST.ALCH.wait_ms)
+		and Magic.cast(CONST.ALCH.spell)
 		and Inventory.click_slot(slot)
 		and Game.wait_until(function(): boolean
 			return (Inventory.count_ex(item.id) or 0) < before
@@ -2666,6 +2697,7 @@ function Game.setup_antiban()
 	AntibanTasks.apply_zoom_range()
 	AntibanTasks.apply_pitch_range()
 	Antiban.add_task(AntibanTasks.handle_randoms, 30 * SECOND, 0.33)
+	Antiban.add_task(AntibanTasks.repair_gear, 5 * MINUTE, 0.33)
 	Antiban.add_task(AntibanTasks.adjust_camera, 3 * MINUTE, 0.33)
 	Antiban.add_task(AntibanTasks.random_camera_task, 7 * MINUTE, 0.33)
 	Antiban.add_task(AntibanTasks.random_mouse_task, 8 * MINUTE, 0.33)
@@ -3347,6 +3379,7 @@ Handler.states = {
 	end,
 	BANK = function()
 		Log.log(NAME, `Banking: {S.restock}`)
+		AntibanTasks.repair_gear()
 		local problem = Game.prepare_layouts()
 		Game.tally(problem == nil, `Couldn't restock: {problem}`)
 		if S.blocked then
