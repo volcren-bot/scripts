@@ -592,7 +592,7 @@ function Game.bank_for_altar()
 			return
 		end
 	end
-	if (Bankmain.count(S.task.bones) or 0) == 0 then
+	if (Bankmain.count_ex(S.task.bones) or 0) == 0 then
 		if held.notes == 0 then
 			Game.out_of_bones()
 			return
@@ -691,7 +691,7 @@ function Game.bank()
 	if not Game.withdraw_chisel() then
 		return
 	end
-	if (Bankmain.count(S.task.bones) or 0) == 0 then
+	if (Bankmain.count_ex(S.task.bones) or 0) == 0 then
 		Game.out_of_bones()
 		return
 	end
