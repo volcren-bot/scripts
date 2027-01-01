@@ -3,7 +3,6 @@ local Monster = require("./monster")
 
 local Kalphite: Monster.Monster = {
 	setting = "Kalphite workers (Kalphite Cave, slayer task)",
-	creature = nil,
 	key = "kalphite",
 	npc = "Kalphite Worker",
 	styles = {},

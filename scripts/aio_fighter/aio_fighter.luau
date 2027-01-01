@@ -5,7 +5,9 @@ local sleep = Host.sleep
 local time = Host.time
 type ClientState = Host.ClientState
 local AberrantSpectre = require("./aberrant_spectre")
+local AberrantSpectreTower = require("./aberrant_spectre_tower")
 local Ankou = require("./ankou")
+local AnkouStronghold = require("./ankou_stronghold")
 local Antiban = require("@volcren/antiban")
 local AntibanTasks = require("@volcren/antiban_tasks")
 local ArmouredZombie = require("./armoured_zombie")
@@ -14,6 +16,8 @@ local Bankmain = require("@volcren/bankmain")
 local Biometrics = require("@volcren/biometrics")
 local BlackDemon = require("./black_demon")
 local Bloodveld = require("./bloodveld")
+local BlueDragon = require("./blue_dragon")
+local Burst = require("./burst")
 local CaveHorror = require("./cave_horror")
 local Chat = require("@volcren/chat")
 local ChatOptions = require("@volcren/chat_options")
@@ -22,13 +26,20 @@ local Chatbox = require("@volcren/chatbox")
 local Combat = require("@volcren/combat")
 local CombatSafeSpot = require("@volcren/combat_safespot")
 local Consumables = require("@volcren/consumables")
+local CustodianStalker = require("./custodian_stalker")
 local DebugDraw = require("@volcren/debug_draw")
+local DeviantSpectre = require("./deviant_spectre")
+local DustDevil = require("./dust_devil")
+local Elf = require("./elf")
 local EquipmentLayout = require("@volcren/equipment_layout")
+local Ferox = require("@volcren/ferox")
 local FireGiant = require("./fire_giant")
+local FireGiantCatacombs = require("./fire_giant_catacombs")
 local GameState = require("@volcren/game_state")
 local GroundItems = require("@volcren/ground_items")
 local Handoff = require("@volcren/handoff")
 local Hellhound = require("./hellhound")
+local HellhoundCatacombs = require("./hellhound_catacombs")
 local Inventory = require("@volcren/inventory")
 local InventoryLayout = require("@volcren/inventory_layout")
 local ItemData = require("@volcren/item_data")
@@ -38,6 +49,7 @@ local Login = require("@volcren/login")
 local Loot = require("@volcren/loot")
 local Magic = require("@volcren/magic")
 local Monster = require("./monster")
+local MountainTroll = require("./mountain_troll")
 local MutatedBloodveld = require("./mutated_bloodveld")
 local Notify = require("@volcren/notify")
 local NpcHealth = require("@volcren/npc_health")
@@ -52,9 +64,11 @@ local Quests = require("@volcren/quests")
 local Random = require("@volcren/random")
 local Runepouch = require("@volcren/runepouch")
 local SafeSpot = require("@volcren/safespot")
+local SpecialAttack = require("@volcren/special_attack")
 local Stats = require("@volcren/stats")
 local StatsReport = require("@volcren/stats_report")
 local Toplevel = require("@volcren/toplevel")
+local Transports = require("@volcren/transports")
 local Varps = require("@volcren/varps")
 local Walker = require("@volcren/walker")
 local WarpedCreatures = require("./warped_creatures")
@@ -79,14 +93,24 @@ local MONSTERS: { Monster } = {
 	WarpedCreatures.tortoise,
 	WarpedCreatures.terrorbird,
 	Hellhound,
+	HellhoundCatacombs,
 	FireGiant,
+	FireGiantCatacombs,
 	Bloodveld,
 	AberrantSpectre,
+	AberrantSpectreTower,
 	BlackDemon,
 	CaveHorror,
 	Kalphite,
 	Ankou,
+	AnkouStronghold,
 	MutatedBloodveld,
+	DeviantSpectre,
+	CustodianStalker,
+	DustDevil,
+	Elf,
+	BlueDragon,
+	MountainTroll,
 }
 
 local CONST = {
@@ -109,12 +133,20 @@ local CONST = {
 		"strawberry seed",
 		"sweetcorn seed",
 		"mithril battleaxe",
+		"mithril kiteshield",
 	},
 	ALCH_WORTH = 1000,
+	DUELING = { 2566, 2564, 2562, 2560, 2558, 2556, 2554, 2552 } :: { number | string },
+	FEROX = { x = 3135, y = 3634, plane = 0 },
+	ALTAR = { enough = 0.9, tiles = 20, wait_ms = 6000 },
+	LEAVE_MARGIN = { -2, 4 },
+	SPECIAL_GAP_MS = 4000,
+	BURST = { pull_prayer = 35, last_prayer = 6, restore = 22 },
 	CONTAINERS = {
 		{ holds = "^grimy ", items = { "Open silklined herb sack", "Open herb sack" } },
 		{ holds = " seed$", items = { "Open seed box" } },
 		{ holds = "^uncut ", items = { "Open gem bag" } },
+		{ holds = "bones$", items = { "Heavy bonesack (open)" } },
 		{ holds = "^ensouled ", items = { "Soul bearer" } },
 	} :: { { holds: string, items: { number | string } } },
 	BEARER = {
@@ -140,9 +172,12 @@ local CONST = {
 		"empty cup",
 	},
 	OPEN_HERB_SACKS = { "Open silklined herb sack", "Open herb sack" } :: { number | string },
-	CLOSED_HERB_SACKS = { "Silklined herb sack", "Herb sack" } :: { number | string },
-	BOXES = { "Open seed box", "Open gem bag" } :: { number | string },
-	GRIMY = "^grimy ",
+	CLOSED_SACKS = { "Silklined herb sack", "Herb sack", "Heavy bonesack" } :: { number | string },
+	BOXES = { "Open seed box", "Open gem bag", "Heavy bonesack (open)" } :: { number | string },
+	SACKS = {
+		{ holds = "^grimy ", items = { "Open silklined herb sack", "Open herb sack" } },
+		{ holds = "bones$", items = { "Heavy bonesack (open)" } },
+	} :: { { holds: string, items: { number | string } } },
 	SACK_MS = 2400,
 	EMPTY_PAUSE_MS = { 300, 700 },
 	DEATH_TEXT = "Oh dear, you are dead",
@@ -224,6 +259,7 @@ local CONFIG = {
 	stop_after_unique = false,
 	equipment = nil :: EquipmentLayout.Layout?,
 	inventory = nil :: InventoryLayout.Layout?,
+	tagging = nil :: EquipmentLayout.Layout?,
 	prayers = nil :: PrayerLayout.Layout?,
 	flick_prayers = false,
 	safespot = nil :: Safespot?,
@@ -245,6 +281,8 @@ type RunState = {
 	done_after_bank: boolean,
 	eat_percent: number,
 	restore_at: number,
+	special_at: number,
+	leave_margin: number,
 	boost_left_percent: number,
 	consumed_at: number,
 	attacked_at: number,
@@ -293,7 +331,7 @@ type RunState = {
 	stand: Tile?,
 	range: number,
 	meleed_at: number?,
-	sack_refused: boolean,
+	sack_refused: { [string]: boolean },
 	bearer_misses: number,
 	alch_misses: { [number]: number },
 	chat_seen: number,
@@ -301,8 +339,8 @@ type RunState = {
 
 function Read.picked_monster(values: { [string]: any }): Monster?
 	for _, monster in ipairs(MONSTERS) do
-		local creature = monster.creature == nil or monster.creature == values.warped_creature
-		if monster.setting == values.monster and creature then
+		local pick = monster.pick
+		if monster.setting == values.monster and (pick == nil or values[pick.field] == pick.option) then
 			return monster
 		end
 	end
@@ -360,12 +398,14 @@ function Game.apply_settings(values: { [string]: any })
 	CONFIG.stop_after_unique = values.stop_after_unique == true
 	CONFIG.equipment = Read.with_spendable_ammo(values[`equipment_{key}`])
 	CONFIG.inventory = Read.with_spendable_stacks(values[`inventory_{key}`])
+	CONFIG.tagging = values[`tagging_{key}`]
 	CONFIG.prayers = values[`prayers_{key}`]
 	CONFIG.flick_prayers = values.flick_prayers == true
 	CONFIG.safespot = if monster and safespotting then monster.safespot else nil
 end
 
 local S: RunState = {
+
 	finished = false,
 	blocked = nil,
 	antiban_began_at = 0,
@@ -378,6 +418,8 @@ local S: RunState = {
 	done_after_bank = false,
 	eat_percent = CONST.EAT_PERCENT.mode,
 	restore_at = CONST.RESTORE_AT.mode,
+	special_at = 0,
+	leave_margin = 0,
 	boost_left_percent = CONST.BOOST_LEFT_PERCENT.mode,
 	consumed_at = 0,
 	attacked_at = 0,
@@ -425,7 +467,7 @@ local S: RunState = {
 	stand = nil,
 	range = 0,
 	meleed_at = nil,
-	sack_refused = false,
+	sack_refused = {},
 	bearer_misses = 0,
 	alch_misses = {},
 	chat_seen = -1,
@@ -446,6 +488,7 @@ type State =
 	| "UNPRAY"
 	| "SET_QUICK_PRAYERS"
 	| "BANK"
+	| "RECHARGE"
 	| "TRAVEL"
 	| "ENTER"
 	| "LEAVE"
@@ -455,6 +498,12 @@ type State =
 	| "DRINK"
 	| "BOOST"
 	| "TIDY"
+	| "WEAR_TAGGING"
+	| "TAG"
+	| "WEAR_BURST"
+	| "STACK"
+	| "BURST"
+	| "WAIT"
 	| "OPEN_SACK"
 	| "LOOT"
 	| "ALCH"
@@ -512,6 +561,14 @@ function Read.position(): Tile?
 		return nil
 	end
 	return { x = pos.x, y = pos.y, plane = pos.plane or 0 }
+end
+
+function Read.entrance(): Passage
+	local shortcut = Read.monster().shortcut
+	if shortcut and (Stats.real_level("Agility") or 1) >= shortcut.agility then
+		return shortcut.passage
+	end
+	return Read.monster().entrance
 end
 
 function Read.leg(me: Tile): Leg?
@@ -773,6 +830,10 @@ end
 
 function Read.low_hitpoints(): boolean
 	local hp, max = Player.hitpoints()
+	local leave = Read.monster().leave_hitpoints
+	if hp and leave then
+		return hp <= leave + S.leave_margin
+	end
 	return hp ~= nil and max ~= nil and hp * 100 <= max * S.eat_percent
 end
 
@@ -1205,6 +1266,12 @@ function Read.at_ease(): boolean
 end
 
 function Read.prays_here(): boolean
+	if Read.monster().prays_fighting then
+		local foe = Read.fighting()
+		if foe == nil or Read.dying(foe) then
+			return false
+		end
+	end
 	return Read.needs_prayers() and (not Read.sheltered() or Read.shot_at()) and not Read.at_ease()
 end
 
@@ -1231,12 +1298,37 @@ function Read.quick_prayers_due(): boolean
 	return layout ~= nil and Read.needs_prayers() and not PrayerLayout.is_quick(layout)
 end
 
+function Read.finishing(): boolean
+	local finisher = Read.monster().finisher
+	if finisher == nil or Player.attacking() == nil then
+		return false
+	end
+	local name, left, max = NpcHealth.target()
+	if name ~= Read.monster().npc or left == nil or max == nil then
+		return false
+	end
+	return left > 0 and left * 100 <= max * finisher.health
+end
+
+function Read.prayers(): PrayerLayout.Layout?
+	local layout, finisher = CONFIG.prayers, Read.monster().finisher
+	if layout == nil or finisher == nil or not Read.finishing() then
+		return layout
+	end
+	local prayers: { string } = {}
+	for _, key in ipairs(layout.prayers) do
+		table.insert(prayers, if CONST.OVERHEADS[key] then finisher.protection else key)
+	end
+	return { name = layout.name, prayers = prayers }
+end
+
 function Read.can_flick(): boolean
 	local layout = CONFIG.prayers
 	if not CONFIG.flick_prayers or layout == nil or (Prayer.points() or 0) <= 0 then
 		return false
 	end
-	return Read.prays_here() and PrayerLayout.is_quick(layout)
+	local steady = Read.superior_waiting() or Read.finishing()
+	return Read.prays_here() and not steady and PrayerLayout.is_quick(layout)
 end
 
 function Read.layouts_ready(): boolean
@@ -1259,7 +1351,7 @@ function Read.blocked_style(): Style?
 end
 
 function Read.retaliates(): boolean
-	return CONFIG.flick_prayers and CONFIG.safespot == nil
+	return CONFIG.flick_prayers and CONFIG.safespot == nil and Read.monster().burst == nil
 end
 
 function Read.yields(npc: Npc): boolean
@@ -1683,6 +1775,20 @@ function Read.notable(item: GroundItem): boolean
 	return table.find(Read.monster().notable, string.lower(item.name or "")) ~= nil
 end
 
+function Read.worth_carrying(id: number, name: string, drops: Monster.Drops): boolean
+	if table.find(drops.skipped, name) or table.find(CONST.LEFTOVERS, name) then
+		return false
+	end
+	if Read.stored(name) or Read.stackable(id) then
+		return true
+	end
+	local price, problem = ItemData.price(id)
+	if price == nil then
+		return problem == nil
+	end
+	return (ItemData.high_alch(id) or 0) >= drops.alch
+end
+
 function Read.picked(item: GroundItem): boolean
 	local name = item.name
 	if name == nil then
@@ -1695,9 +1801,17 @@ function Read.picked(item: GroundItem): boolean
 	if Read.notable(item) then
 		return true
 	end
+	local never = Read.monster().never_loot
+	if never and table.find(never, string.lower(name)) then
+		return false
+	end
 	local always = Read.monster().always_loot
 	if always and table.find(always, string.lower(name)) then
 		return true
+	end
+	local drops = Read.monster().drops
+	if drops then
+		return Read.worth_carrying(item.id, string.lower(name), drops)
 	end
 	if Read.monster().loot_by_worth then
 		if table.find(CONST.SKIPPED_DROPS, string.lower(name)) then
@@ -1768,28 +1882,29 @@ function Read.loot_due(me: Tile): boolean
 	return Read.notable(best) or Read.fighting() == nil or time() - seen_at >= S.loot_hold_ms
 end
 
-function Read.for_sack(item: GroundItem): boolean
-	return not S.sack_refused
-		and string.find(string.lower(item.name or ""), CONST.GRIMY) ~= nil
-		and Inventory.contains_any(CONST.OPEN_HERB_SACKS)
+function Read.sack_for(item: GroundItem): string?
+	local name = string.lower(item.name or "")
+	for _, sack in ipairs(CONST.SACKS) do
+		if string.find(name, sack.holds) and not S.sack_refused[sack.holds] and Inventory.contains_any(sack.items) then
+			return sack.holds
+		end
+	end
+	return nil
 end
 
-function Read.pile(tile: GroundItem): ({ GroundItem }, boolean)
+function Read.pile(tile: GroundItem): { GroundItem }
 	local wanted: { GroundItem } = {}
-	local mixed = false
 	for _, item in ipairs(GroundItems.find() or {}) do
 		if item.x == tile.x and item.y == tile.y and item.plane == tile.plane then
 			if Read.wanted(item) then
 				table.insert(wanted, item)
-			else
-				mixed = true
 			end
 		end
 	end
 	table.sort(wanted, function(a: GroundItem, b: GroundItem): boolean
 		return Read.notable(a) and not Read.notable(b)
 	end)
-	return wanted, mixed
+	return wanted
 end
 
 function Read.last_message(): number
@@ -1952,6 +2067,10 @@ function Game.take_back(passage: Passage)
 end
 
 function Game.climb_out(): boolean
+	local bank = Read.monster().bank
+	if Read.monster().outdoors and bank then
+		return Game.walk(bank, { near = CONST.LOCAL_BANK.near, transports = false })
+	end
 	for _ = 1, CONST.CLIMB_OUT_STEPS do
 		if Read.died() then
 			S.blocked, S.finished = "the character died", true
@@ -2314,22 +2433,24 @@ function Game.fill_bearer(): boolean
 end
 
 function Game.open_sack(): boolean
-	Log.log(NAME, "Opening the herb sack")
-	if not Inventory.interact(CONST.CLOSED_HERB_SACKS, "Open") then
+	Log.log(NAME, "Opening the sack")
+	if not Inventory.interact(CONST.CLOSED_SACKS, "Open") then
 		return false
 	end
 	return Game.wait_until(function(): boolean
-		return not Inventory.contains_any(CONST.CLOSED_HERB_SACKS)
+		return not Inventory.contains_any(CONST.CLOSED_SACKS)
 	end, CONST.SACK_MS)
 end
 
 function Game.empty_sacks()
-	for _, sacks in ipairs({ CONST.OPEN_HERB_SACKS, CONST.CLOSED_HERB_SACKS, CONST.BOXES }) do
+	for _, sacks in ipairs({ CONST.OPEN_HERB_SACKS, CONST.CLOSED_SACKS, CONST.BOXES }) do
 		for _, sack in ipairs(sacks) do
 			if Bankmain.inventory.contains(sack) then
 				local emptied = Bankmain.inventory.interact(sack, "Empty")
 				Log.log(NAME, if emptied then `Emptied the {sack} into the bank` else `Couldn't empty the {sack}`)
-				S.sack_refused = S.sack_refused and not (emptied and sacks ~= CONST.BOXES)
+				if emptied then
+					S.sack_refused = {}
+				end
 				Random.sleep(CONST.EMPTY_PAUSE_MS[1], CONST.EMPTY_PAUSE_MS[2])
 			end
 		end
@@ -2366,10 +2487,13 @@ function Read.copies(of: GroundItem): number
 end
 
 function Game.take_each(items: { GroundItem }): string?
+	local full = false
 	for _, item in ipairs(items) do
 		local fits = GroundItems.fits(item)
-		if not fits and not Read.for_sack(item) then
-			return "full"
+		local sack = Read.sack_for(item)
+		if not fits and sack == nil then
+			full = true
+			continue
 		end
 		local me = Read.position()
 		local away = if me then GroundItems.distance(item, me) else 0
@@ -2380,16 +2504,17 @@ function Game.take_each(items: { GroundItem }): string?
 		local gone = Game.wait_until(function(): boolean
 			return Read.copies(item) < before
 		end, CONST.TAKE_ONE_MS.base + away * CONST.TAKE_ONE_MS.per_tile)
-		if not gone and not fits then
-			S.sack_refused = true
-			return "full"
+		if not gone and not fits and sack then
+			S.sack_refused[sack] = true
+			full = true
+			continue
 		end
 		if not gone then
 			return "failed"
 		end
 		Random.sleep(CONST.TAKE_ONE_MS.pause[1], CONST.TAKE_ONE_MS.pause[2])
 	end
-	return nil
+	return if full then "full" else nil
 end
 
 function Game.report_drops(items: { GroundItem }, before: { [number]: number })
@@ -2454,7 +2579,7 @@ end
 
 function Game.loot(item: GroundItem)
 	S.gathering = true
-	local wanted, mixed = Read.pile(item)
+	local wanted = Read.pile(item)
 	Log.log(NAME, `Looting {item.name or item.id} at {item.x}, {item.y}`)
 	local before: { [number]: number } = {}
 	for _, drop in ipairs(wanted) do
@@ -2462,11 +2587,11 @@ function Game.loot(item: GroundItem)
 	end
 	local why: string?
 	local said = Read.last_message()
-	if mixed or Inventory.is_full() then
+	if Inventory.is_full() then
 		why = Game.take_each(wanted)
 	else
-		why = select(2, GroundItems.take_pile({ x = item.x, y = item.y }))
-		if why == "failed" then
+		why = select(2, GroundItems.take_pile({ x = item.x, y = item.y }, Read.wanted))
+		if why ~= nil then
 			why = Game.take_each((Read.pile(item)))
 		end
 	end
@@ -2500,6 +2625,9 @@ function Read.lying_dead(): boolean
 end
 
 function Game.sweep_loot()
+	if Read.monster().burst then
+		Game.wait_until(Burst.settled, CONST.DEATH_MS)
+	end
 	if time() - S.dead.at < CONST.DEATH_MS then
 		Game.wait_until(function(): boolean
 			return not Read.lying_dead()
@@ -2537,8 +2665,21 @@ function Game.prayers_off(): boolean
 	return not Prayer.is_any_active() or Prayer.deactivate_all()
 end
 
+function Game.travel_to_bank(): boolean
+	if Read.monster().burst and Inventory.contains_any(CONST.DUELING) then
+		if Game.walk(CONST.FEROX, { near = 3 }) then
+			return true
+		end
+	end
+	return Bankmain.travel()
+end
+
 function Game.leave_for_good()
 	Log.log(NAME, "Leaving the monsters")
+	if Read.monster().burst and Game.travel_to_bank() then
+		Game.prayers_off()
+		return
+	end
 	Game.step_out()
 	if not Game.take_refuge() then
 		Log.log(NAME, "Couldn't get out")
@@ -2565,6 +2706,49 @@ function Game.heal_at_bank()
 	local healed, why = BankRefill.refill()
 	if not healed then
 		Log.log(NAME, `Couldn't restore hitpoints at the bank: {why}`)
+	end
+end
+
+function Game.pray_at_altar(): boolean
+	local altar = Read.monster().altar
+	if altar == nil then
+		return false
+	end
+	Log.log(NAME, "Praying at the altar")
+	local me = Read.position()
+	if me == nil or me.plane ~= altar.plane or Walker.distance(me, altar) > altar.near then
+		if not Game.walk(altar, { near = altar.near }) then
+			return false
+		end
+		me = Read.position()
+	end
+	local loc = if me then Objects.nearest(altar.id, me) else nil
+	if loc == nil or not Objects.approach(loc, altar.option) then
+		return false
+	end
+	return Game.wait_until(function(): boolean
+		return (Prayer.points() or 0) >= (Stats.real_level("Prayer") or 1)
+	end, CONST.ALTAR.wait_ms)
+end
+
+function Game.leave_altar()
+	local monster, me = Read.monster(), Read.position()
+	local altar, teleport = monster.altar, monster.altar_teleport
+	if altar == nil or teleport == nil or me == nil or me.plane ~= altar.plane then
+		return
+	end
+	if Walker.distance(me, altar) <= CONST.ALTAR.tiles and not Transports.teleport_item(teleport) then
+		Log.log(NAME, `Couldn't teleport with the {teleport}, walking down`)
+	end
+end
+
+function Game.restore_at_ferox()
+	if not Ferox.inside() or (Prayer.points() or 0) >= (Stats.real_level("Prayer") or 1) then
+		return
+	end
+	local restored, why = Ferox.restore()
+	if not restored then
+		Log.log(NAME, `Couldn't use the pool: {why}`)
 	end
 end
 
@@ -2595,6 +2779,7 @@ function Game.prepare_layouts(): string?
 		return S.blocked
 	end
 	Bankmain.close()
+	Game.restore_at_ferox()
 	if not InventoryLayout.reorder(inventory) then
 		Log.log(NAME, "Couldn't put every item in its layout slot")
 	end
@@ -2608,6 +2793,16 @@ function Game.problem(): string?
 	end
 	if CONFIG.equipment == nil or CONFIG.inventory == nil then
 		return "pick an equipment and an inventory layout"
+	end
+	local burst = monster.burst
+	if burst and CONFIG.tagging == nil then
+		return "pick the gear to tag them with"
+	end
+	if burst and Magic.spellbook() ~= burst.book then
+		return `{burst.spell} needs the {burst.book} spellbook`
+	end
+	if burst and CONFIG.prayers == nil then
+		return "pick a prayer layout"
 	end
 	if monster.quest and not Quests.is_complete(monster.quest) then
 		return `{monster.quest} isn't done`
@@ -2863,6 +3058,7 @@ function Loop.forget_the_room()
 	S.strays, S.ignored_ms, S.settled = {}, {}, {}
 	S.crowded_since = nil
 	S.arrived = true
+	Burst.reset()
 end
 
 function Loop.watch_superior()
@@ -3025,6 +3221,26 @@ function Loop.consumable_due(): ("EAT" | "DRINK")?
 	return nil
 end
 
+function Read.altar_due(): boolean
+	if Read.monster().altar == nil or not Read.needs_prayers() then
+		return false
+	end
+	return (Prayer.points() or 0) < (Stats.real_level("Prayer") or 1) * CONST.ALTAR.enough
+end
+
+function Read.special_due(): boolean
+	local health = Read.monster().special
+	local cost, energy = SpecialAttack.cost(), SpecialAttack.energy()
+	if health == nil or cost == nil or energy == nil or energy < cost or SpecialAttack.is_enabled() then
+		return false
+	end
+	if Read.fighting() == nil or time() - S.special_at < CONST.SPECIAL_GAP_MS then
+		return false
+	end
+	local name, left, max = NpcHealth.target()
+	return name == Read.monster().npc and left ~= nil and max ~= nil and left * 100 >= max * health
+end
+
 function Loop.supplies_state(): State?
 	if time() - S.consumed_at < CONST.CONSUME_GAP_MS then
 		return nil
@@ -3033,8 +3249,8 @@ function Loop.supplies_state(): State?
 		if Read.food() ~= nil then
 			return "EAT"
 		end
-		S.restock = "out of food"
-		if not Read.layout_has_food() then
+		S.restock = if Read.layout_has_food() then "out of food" else "hitpoints are low"
+		if not Read.layout_has_food() and Read.monster().leave_hitpoints == nil then
 			S.stop_after_bank = "hitpoints fell low with no food in the inventory layout"
 		end
 		return "LEAVE"
@@ -3127,8 +3343,36 @@ function Loop.tend_prayers()
 	end
 end
 
+function Read.burst_fight(): Burst.Fight?
+	local monster = Read.monster()
+	local spec, gear, tagging = monster.burst, CONFIG.equipment, CONFIG.tagging
+	if spec == nil or gear == nil or tagging == nil then
+		return nil
+	end
+	return {
+		tag = NAME,
+		name = monster.npc,
+		superior = monster.superior,
+		spec = spec,
+		gear = gear,
+		tagging = tagging,
+		foes = Read.foes,
+		killed = Loop.burst_killed,
+		walk = function(to: Tile): boolean
+			return Game.walk_under_attack(to, 0)
+		end,
+	}
+end
+
+function Read.burst_prays(): boolean
+	return Burst.tagging() or #Read.assailants() > 0
+end
+
 function Loop.prayers_due(): boolean
-	local layout = CONFIG.prayers
+	local layout = Read.prayers()
+	if layout ~= nil and Read.monster().burst ~= nil then
+		return Read.burst_prays() and (Prayer.points() or 0) > 0 and not PrayerLayout.is_active(layout)
+	end
 	if layout == nil or S.flicking or not Read.prays_here() or (Prayer.points() or 0) <= 0 then
 		return false
 	end
@@ -3196,7 +3440,109 @@ function Loop.roam_state(me: Tile): State
 	return if current ~= nil and current.index == foe.index then "FIGHT" else "SHOOT"
 end
 
+function Loop.burst_killed()
+	S.last_progress_at = time()
+	stats.kills += 1
+	Log.log(NAME, `Killed {Read.monster().npc} ({stats.kills} so far)`)
+end
+
+function Loop.burst_supplies(pack: { Npc }): State?
+	local due = Loop.consumable_due()
+	if due then
+		return due
+	end
+	if Read.low_hitpoints() then
+		S.restock = "hitpoints fell low"
+		return "LEAVE"
+	end
+	local points, dry = Prayer.points() or 0, Read.restores_left() == 0
+	if dry and #pack > 0 and points <= CONST.BURST.last_prayer then
+		S.restock = "out of prayer restores"
+		return "LEAVE"
+	end
+	local prayer = points + Read.restores_left() * CONST.BURST.restore
+	if not Burst.fighting() and prayer < CONST.BURST.pull_prayer then
+		S.restock = S.restock or "out of prayer restores"
+	end
+	return nil
+end
+
+function Loop.gather_state(fight: Burst.Fight, me: Tile): State
+	if not Burst.settled() then
+		return "WAIT"
+	end
+	if Read.loot_due(me) then
+		return "LOOT"
+	end
+	if S.restock then
+		local able = (Prayer.points() or 0) > CONST.BURST.last_prayer and not Burst.out_of_runes(fight.spec)
+		return if able and Burst.finish_superior(fight) then "WAIT" else "LEAVE"
+	end
+	if #Read.leftovers() > 0 then
+		return "TIDY"
+	end
+	if Inventory.contains_any(CONST.CLOSED_SACKS) then
+		return "OPEN_SACK"
+	end
+	if Burst.crowded(fight.spec) and time() >= S.hop_at then
+		return "HOP"
+	end
+	if not Burst.someone_here(fight.spec) then
+		Burst.begin(fight)
+	end
+	return "WAIT"
+end
+
+function Loop.burst_state(fight: Burst.Fight, me: Tile): State
+	Burst.watch(fight)
+	local pack = Burst.pack(fight)
+	if S.restock == nil and Burst.out_of_runes(fight.spec) then
+		S.restock = "out of runes"
+	end
+	local supplies = Loop.burst_supplies(pack)
+	if supplies then
+		return supplies
+	end
+	if Loop.prayers_due() then
+		return "PRAY"
+	end
+	if Burst.fighting() then
+		return if Combat.auto_retaliate() == true then "SET_RETALIATE" else Burst.step(fight)
+	end
+	if Prayer.is_any_active() and not Read.burst_prays() then
+		return "UNPRAY"
+	end
+	local spot = Read.monster().spot
+	if S.restock == nil and Walker.distance(me, spot) > spot.reach + CONST.LEASH then
+		return "RETURN"
+	end
+	return Loop.gather_state(fight, me)
+end
+
+function Read.no_room_left(): boolean
+	return Read.monster().fills_a_slot == true
+		and Inventory.is_full()
+		and Read.food() == nil
+		and Read.restore() == nil
+		and #Read.leftovers() == 0
+		and not Read.lying_dead()
+end
+
+function Read.none_in_sight(me: Tile): boolean
+	local monster = Read.monster()
+	return monster.outdoors == true
+		and time() - S.dead.at >= CONST.DEATH_MS
+		and Walker.distance(me, monster.spot) > CONST.SPOT_NEAR
+		and #Read.free_foes(me) == 0
+end
+
 function Loop.area_state(me: Tile): State
+	local fight = Read.burst_fight()
+	if fight then
+		Loop.watch_superior()
+		Loop.watch_hitpoints()
+		return Loop.burst_state(fight, me)
+	end
 	if Read.covered(me) then
 		S.venturing = false
 	end
@@ -3244,7 +3590,7 @@ function Loop.area_state(me: Tile): State
 	if not on_stand and #Read.leftovers() > 0 then
 		return "TIDY"
 	end
-	if Inventory.contains_any(CONST.CLOSED_HERB_SACKS) then
+	if Inventory.contains_any(CONST.CLOSED_SACKS) then
 		return "OPEN_SACK"
 	end
 	if Read.loot_due(me) then
@@ -3273,10 +3619,22 @@ function Loop.area_state(me: Tile): State
 	if current == nil and Read.bearer_due() then
 		return "FILL_BEARER"
 	end
+	if current == nil and Read.no_room_left() then
+		S.restock = "the inventory is full"
+		return "LEAVE"
+	end
 	if Read.retaliating() then
 		return "FIGHT"
 	end
-	return if current == nil and Read.attackers() == 0 and Read.hop_due() then "HOP" else "ATTACK"
+	if current == nil and Read.attackers() == 0 then
+		if Read.hop_due() then
+			return "HOP"
+		end
+		if Read.none_in_sight(me) then
+			return "RETURN"
+		end
+	end
+	return "ATTACK"
 end
 
 function Loop.get_state(): State
@@ -3317,12 +3675,15 @@ function Loop.get_state(): State
 		return "UNPRAY"
 	end
 	if S.restock then
-		return "BANK"
+		return if leg then "LEAVE" else "BANK"
 	end
 	if Read.quick_prayers_due() then
 		return "SET_QUICK_PRAYERS"
 	end
-	local entrance = Read.monster().entrance
+	if not leg and Read.altar_due() then
+		return "RECHARGE"
+	end
+	local entrance = Read.entrance()
 	local at_entrance = me.plane == entrance.plane and Walker.distance(me, entrance) <= entrance.near
 	if not leg and not at_entrance then
 		return "TRAVEL"
@@ -3389,6 +3750,7 @@ Handler.states = {
 			return
 		end
 		S.restock, S.last_progress_at, S.bearer_misses = nil, time(), 0
+		S.leave_margin = Random.int(CONST.LEAVE_MARGIN[1], CONST.LEAVE_MARGIN[2])
 		if S.stop_after_bank then
 			S.blocked, S.finished = S.stop_after_bank, true
 			return
@@ -3401,14 +3763,15 @@ Handler.states = {
 		Antiban.do_antiban()
 	end,
 	TRAVEL = function()
-		local entrance = Read.monster().entrance
+		local entrance = Read.entrance()
 		Log.log(NAME, `Travelling to the {Read.monster().npc}s`)
+		Game.leave_altar()
 		Game.tally(Game.walk(entrance, { near = entrance.near }), "Couldn't reach the entrance")
 	end,
 	ENTER = function()
 		local me = Read.position()
 		local leg = if me then Read.leg(me) else nil
-		local passage = if leg then leg.onward else Read.monster().entrance
+		local passage = if leg then leg.onward else Read.entrance()
 		Log.log(NAME, "Going in")
 		Game.tally(passage ~= nil and Game.take_passage(passage), "Couldn't get in")
 		S.fought_at = time()
@@ -3416,8 +3779,10 @@ Handler.states = {
 	LEAVE = function()
 		Log.log(NAME, `Leaving to bank: {S.restock}`)
 		Game.step_out()
-		Game.sweep_loot()
-		local teleported = Read.monster().bank == nil and Bankmain.travel()
+		if not Burst.fighting() then
+			Game.sweep_loot()
+		end
+		local teleported = Read.monster().bank == nil and Game.travel_to_bank()
 		Game.tally(teleported or Game.climb_out(), "Couldn't get out")
 	end,
 	EAT = function()
@@ -3430,7 +3795,7 @@ Handler.states = {
 	end,
 	PRAY = function()
 		Log.log(NAME, "Turning the prayers on")
-		Game.tally(Game.prayers_on(CONFIG.prayers :: PrayerLayout.Layout), "The prayers didn't switch on")
+		Game.tally(Game.prayers_on(Read.prayers() :: PrayerLayout.Layout), "The prayers didn't switch on")
 	end,
 	SET_RETALIATE = function()
 		local on = Read.retaliates()
@@ -3452,12 +3817,42 @@ Handler.states = {
 			S.boost_left_percent = Read.roll(CONST.BOOST_LEFT_PERCENT)
 		end
 	end,
+	WEAR_TAGGING = function()
+		local fight = Read.burst_fight()
+		Game.tally(fight ~= nil and Burst.wear_tagging(fight), "Couldn't put on the gear to tag them with")
+	end,
+	TAG = function()
+		local fight = Read.burst_fight()
+		if fight then
+			Burst.tag(fight)
+		end
+	end,
+	WEAR_BURST = function()
+		local fight = Read.burst_fight()
+		Game.tally(fight ~= nil and Burst.wear_gear(fight), "Couldn't get ready to burst")
+	end,
+	STACK = function()
+		local fight = Read.burst_fight()
+		Game.tally(fight ~= nil and Burst.stack(fight), "Couldn't stack them")
+	end,
+	BURST = function()
+		local fight = Read.burst_fight()
+		if fight then
+			Burst.cast(fight)
+		end
+	end,
+	WAIT = function()
+		if not Burst.fighting() then
+			Antiban.do_async_tasks("game")
+		end
+		Random.sleep(100, 300)
+	end,
 	TIDY = function()
 		Log.log(NAME, "Dropping the empty containers")
 		Game.tally(Inventory.shift_drop(Read.leftovers()), "Couldn't drop the empty containers")
 	end,
 	OPEN_SACK = function()
-		Game.tally(Game.open_sack(), "Couldn't open the herb sack")
+		Game.tally(Game.open_sack(), "Couldn't open the sack")
 	end,
 	LOOT = function()
 		local me = Read.position()
@@ -3484,6 +3879,9 @@ Handler.states = {
 			near = CONST.SPOT_NEAR,
 			transports = false,
 			on_step = function(): boolean?
+				if Read.monster().burst then
+					Loop.tend_prayers()
+				end
 				return not Read.low_hitpoints()
 			end,
 		})
@@ -3579,7 +3977,7 @@ Handler.states = {
 			Game.tally(Game.stand_at(stand), "Couldn't reach the safespot")
 			return
 		end
-		if time() - S.combat_at < CONST.RIVALS.combat_ms then
+		if Read.monster().burst == nil and time() - S.combat_at < CONST.RIVALS.combat_ms then
 			Random.sleep(300, 700)
 			return
 		end
@@ -3619,11 +4017,18 @@ Handler.states = {
 		Log.log(NAME, `Attacking {foe.name} {foe.id} at {foe.x}, {foe.y}`)
 		Game.tally(Game.attack(foe), `Couldn't attack {foe.name}`)
 	end,
+	RECHARGE = function()
+		Game.tally(Game.pray_at_altar(), "Couldn't pray at the altar")
+	end,
 	FIGHT = function()
 		Antiban.do_async_tasks("game")
+		if Read.special_due() then
+			S.special_at = time()
+			SpecialAttack.use()
+		end
 		if Read.can_flick() then
 			Loop.flick(function(): boolean
-				return Loop.get_state() == "FIGHT"
+				return Loop.get_state() == "FIGHT" and Read.can_flick() and not Read.special_due()
 			end, CONST.FLICK_MS)
 		else
 			Random.sleep(100, 300)

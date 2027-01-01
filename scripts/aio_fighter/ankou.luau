@@ -3,8 +3,8 @@ local BlackDemon = require("./black_demon")
 local Monster = require("./monster")
 
 local Ankou: Monster.Monster = {
-	setting = "Ankous (Catacombs of Kourend)",
-	creature = nil,
+	setting = "Ankous",
+	pick = { field = "ankou_place", option = "Catacombs of Kourend" },
 	key = "ankou",
 	npc = "Ankou",
 	styles = {},

@@ -77,7 +77,7 @@ local BIRDS = "Warped Terrorbird"
 
 local ShelteredTortoise: Monster.Monster = {
 	setting = SETTING,
-	creature = "Warped tortoises",
+	pick = { field = "warped_creature", option = "Warped tortoises" },
 	key = "warped_tortoise",
 	npc = "Warped Tortoise",
 	shooters = BIRDS,
@@ -147,7 +147,7 @@ local ShelteredTortoise: Monster.Monster = {
 
 local WarpedTortoise: Monster.Monster = {
 	setting = SETTING,
-	creature = "Warped tortoises",
+	pick = { field = "warped_creature", option = "Warped tortoises" },
 	key = "warped_tortoise",
 	npc = "Warped Tortoise",
 	shooters = BIRDS,
@@ -169,7 +169,7 @@ local WarpedTortoise: Monster.Monster = {
 
 local WarpedTerrorbird: Monster.Monster = {
 	setting = SETTING,
-	creature = "Warped terrorbirds",
+	pick = { field = "warped_creature", option = "Warped terrorbirds" },
 	key = "warped_terrorbird",
 	npc = BIRDS,
 	shooters = nil,

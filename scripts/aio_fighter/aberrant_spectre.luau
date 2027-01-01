@@ -3,8 +3,8 @@ local Hellhound = require("./hellhound")
 local Monster = require("./monster")
 
 local AberrantSpectre: Monster.Monster = {
-	setting = "Aberrant spectres (Stronghold Slayer Cave, slayer task)",
-	creature = nil,
+	setting = "Aberrant spectres",
+	pick = { field = "aberrant_spectre_place", option = "Stronghold Slayer Cave (slayer task)" },
 	key = "aberrant_spectre",
 	npc = "Aberrant spectre",
 	superior = "Abhorrent spectre",

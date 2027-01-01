@@ -2,8 +2,8 @@
 local Monster = require("./monster")
 
 local Hellhound: Monster.Monster = {
-	setting = "Hellhounds (Stronghold Slayer Cave, slayer task)",
-	creature = nil,
+	setting = "Hellhounds",
+	pick = { field = "hellhound_place", option = "Stronghold Slayer Cave (slayer task)" },
 	key = "hellhound",
 	npc = "Hellhound",
 	styles = {},

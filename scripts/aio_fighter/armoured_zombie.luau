@@ -3,7 +3,6 @@ local Monster = require("./monster")
 
 local ArmouredZombie: Monster.Monster = {
 	setting = "Armoured zombie (Zemouregal's Base)",
-	creature = nil,
 	key = "armoured_zombie",
 	npc = "Armoured zombie",
 	styles = {

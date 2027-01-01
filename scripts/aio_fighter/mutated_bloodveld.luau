@@ -4,8 +4,8 @@ local Bloodveld = require("./bloodveld")
 local Monster = require("./monster")
 
 local MutatedBloodveld: Monster.Monster = {
-	setting = "Mutated bloodvelds (Catacombs of Kourend)",
-	creature = nil,
+	setting = "Bloodvelds",
+	pick = { field = "bloodveld_place", option = "Catacombs of Kourend (mutated)" },
 	key = "mutated_bloodveld",
 	npc = "Mutated Bloodveld",
 	superior = "Insatiable mutated Bloodveld",

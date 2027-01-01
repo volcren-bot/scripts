@@ -3,7 +3,6 @@ local Monster = require("./monster")
 
 local BlackDemon: Monster.Monster = {
 	setting = "Black demons (Catacombs of Kourend)",
-	creature = nil,
 	key = "black_demon",
 	npc = "Black demon",
 	shooters = "Lesser demon",

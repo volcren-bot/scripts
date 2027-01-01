@@ -3,8 +3,8 @@ local Hellhound = require("./hellhound")
 local Monster = require("./monster")
 
 local FireGiant: Monster.Monster = {
-	setting = "Fire giants (Stronghold Slayer Cave, slayer task)",
-	creature = nil,
+	setting = "Fire giants",
+	pick = { field = "fire_giant_place", option = "Stronghold Slayer Cave (slayer task)" },
 	key = "fire_giant",
 	npc = "Fire giant",
 	styles = {},

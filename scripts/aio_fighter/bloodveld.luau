@@ -3,8 +3,8 @@ local Hellhound = require("./hellhound")
 local Monster = require("./monster")
 
 local Bloodveld: Monster.Monster = {
-	setting = "Bloodvelds (Stronghold Slayer Cave, slayer task)",
-	creature = nil,
+	setting = "Bloodvelds",
+	pick = { field = "bloodveld_place", option = "Stronghold Slayer Cave (slayer task)" },
 	key = "bloodveld",
 	npc = "Bloodveld",
 	superior = "Insatiable Bloodveld",

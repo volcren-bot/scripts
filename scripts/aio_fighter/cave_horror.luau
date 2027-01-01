@@ -40,7 +40,6 @@ local LIGHTS = {
 
 local CaveHorror: Monster.Monster = {
 	setting = "Cave horrors (Mos Le'Harmless Cave)",
-	creature = nil,
 	key = "cave_horror",
 	npc = "Cave horror",
 	superior = "Cave abomination",
