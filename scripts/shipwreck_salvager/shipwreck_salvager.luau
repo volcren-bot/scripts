@@ -273,6 +273,7 @@ local CONFIG = {
 	wreck = "large",
 	loot = {} :: { [string]: { [string]: string } },
 	casket_loot = {} :: { [string]: string },
+	stop_level = 0,
 	timeouts = { idle_minutes = 15, max_failures = 6 },
 }
 
@@ -284,6 +285,7 @@ local stats = { salvage = 0, alched = 0, dropped = 0, trips = 0, failures = 0 }
 type RunState = {
 	finished: boolean,
 	blocked: string?,
+	stopped: string?,
 	antiban_began_at: number,
 	last_progress_at: number,
 	last_xp: number,
@@ -316,6 +318,7 @@ type RunState = {
 local S: RunState = {
 	finished = false,
 	blocked = nil,
+	stopped = nil,
 	antiban_began_at = 0,
 	last_progress_at = 0,
 	last_xp = 0,
@@ -1865,6 +1868,7 @@ function Read.scene_loading(s: ClientState): boolean
 end
 
 function Game.apply_settings(values: { [string]: any })
+	CONFIG.stop_level = values.stop_level or CONFIG.stop_level
 	if type(values.loot_casket) == "table" then
 		CONFIG.casket_loot = values.loot_casket
 	end
@@ -2060,6 +2064,14 @@ function Loop.check_timeouts()
 	end
 end
 
+function Loop.check_level()
+	if CONFIG.stop_level > 0 and (Stats.real_level("Sailing") or 0) >= CONFIG.stop_level then
+		S.stopped = `reached Sailing level {CONFIG.stop_level}`
+		S.finished = true
+		Log.log(NAME, `Stopping: {S.stopped}`)
+	end
+end
+
 function Loop.antiban_began()
 	S.antiban_began_at = time()
 end
@@ -2086,7 +2098,7 @@ function Loop.wrap_up()
 	if S.blocked then
 		Handoff.blocked(S.blocked)
 	else
-		Handoff.done()
+		Handoff.done(S.stopped)
 	end
 end
 
@@ -2113,7 +2125,10 @@ function Loop.run()
 		end
 		Loop.watch_progress(s)
 		Loop.report_counters()
-		Loop.check_timeouts()
+		Loop.check_level()
+		if not S.finished then
+			Loop.check_timeouts()
+		end
 		if S.finished then
 			break
 		end

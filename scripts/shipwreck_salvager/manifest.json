@@ -24,6 +24,16 @@
 				"default": "Large (53)"
 			},
 			{
+				"id": "stop_level",
+				"kind": "number",
+				"label": "Stop at Sailing level (0 = no limit)",
+				"default": 0,
+				"min": 0,
+				"max": 99,
+				"integer": true,
+				"box_first": true
+			},
+			{
 				"kind": "label",
 				"text": "Loot",
 				"heading": 2
