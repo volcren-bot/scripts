@@ -14,10 +14,6 @@
 				"default": "Fruit stalls"
 			},
 			{
-				"kind": "label",
-				"text": "Only for Port Roberts:"
-			},
-			{
 				"id": "port_stall",
 				"kind": "choice",
 				"label": "Port Roberts stall",
@@ -32,7 +28,848 @@
 					"Silk stall",
 					"Veg stall"
 				],
-				"default": "Cannonball stall"
+				"default": "Cannonball stall",
+				"visible_when": {
+					"id": "stall",
+					"equals": "Port Roberts"
+				}
+			},
+			{
+				"id": "loot_fruit",
+				"kind": "grid",
+				"label": "Fruit stall loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					},
+					{
+						"id": "eat",
+						"label": "Eat"
+					}
+				],
+				"items": [
+					{
+						"id": "Cooking apple",
+						"label": "Cooking apple",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Banana",
+						"label": "Banana",
+						"columns": [
+							"bank",
+							"drop",
+							"eat"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Strawberry",
+						"label": "Strawberry",
+						"columns": [
+							"bank",
+							"drop",
+							"eat"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Jangerberries",
+						"label": "Jangerberries",
+						"columns": [
+							"bank",
+							"drop",
+							"eat"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Lemon",
+						"label": "Lemon",
+						"columns": [
+							"bank",
+							"drop",
+							"eat"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Lime",
+						"label": "Lime",
+						"columns": [
+							"bank",
+							"drop",
+							"eat"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Redberries",
+						"label": "Redberries",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Pineapple",
+						"label": "Pineapple",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "drop"
+					},
+					{
+						"id": "Strange fruit",
+						"label": "Strange fruit",
+						"columns": [
+							"bank",
+							"drop",
+							"eat"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Golovanova fruit top",
+						"label": "Golovanova fruit top",
+						"columns": [
+							"bank",
+							"drop"
+						],
+						"default": "bank"
+					},
+					{
+						"id": "Papaya fruit",
+						"label": "Papaya fruit",
+						"columns": [
+							"bank",
+							"drop",
+							"eat"
+						],
+						"default": "bank"
+					}
+				],
+				"default": "bank",
+				"note": "Drops happen when the inventory fills up. Fruit to eat is eaten right after it is stolen. Banked strawberries go into baskets.",
+				"visible_when": {
+					"id": "stall",
+					"equals": "Fruit stalls"
+				}
+			},
+			{
+				"id": "loot_bakers",
+				"kind": "grid",
+				"label": "Baker's stall loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					}
+				],
+				"items": [
+					{
+						"id": "Cake",
+						"label": "Cake",
+						"default": "bank"
+					},
+					{
+						"id": "Bread",
+						"label": "Bread",
+						"default": "drop"
+					},
+					{
+						"id": "Chocolate slice",
+						"label": "Chocolate slice",
+						"default": "drop"
+					}
+				],
+				"default": "bank",
+				"note": "Drops happen when the inventory fills up. Any of it is eaten at low hitpoints.",
+				"visible_when": {
+					"id": "stall",
+					"equals": "Baker's stalls"
+				}
+			},
+			{
+				"id": "loot_tea",
+				"kind": "grid",
+				"label": "Tea stall loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					}
+				],
+				"items": [
+					{
+						"id": "Cup of tea",
+						"label": "Cup of tea",
+						"default": "drop"
+					}
+				],
+				"default": "bank",
+				"note": "Drops happen when the inventory fills up.",
+				"visible_when": {
+					"id": "stall",
+					"equals": "Tea stall"
+				}
+			},
+			{
+				"id": "loot_cannonball",
+				"kind": "grid",
+				"label": "Cannonball stall loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					}
+				],
+				"items": [
+					{
+						"id": "Bronze cannonball",
+						"label": "Bronze cannonball",
+						"default": "bank"
+					},
+					{
+						"id": "Iron cannonball",
+						"label": "Iron cannonball",
+						"default": "bank"
+					},
+					{
+						"id": "Steel cannonball",
+						"label": "Steel cannonball",
+						"default": "bank"
+					},
+					{
+						"id": "Mithril cannonball",
+						"label": "Mithril cannonball",
+						"default": "bank"
+					},
+					{
+						"id": "Adamant cannonball",
+						"label": "Adamant cannonball",
+						"default": "bank"
+					},
+					{
+						"id": "Rune cannonball",
+						"label": "Rune cannonball",
+						"default": "bank"
+					},
+					{
+						"id": "Dragon cannonball",
+						"label": "Dragon cannonball",
+						"default": "bank"
+					},
+					{
+						"id": "Iron ore",
+						"label": "Iron ore",
+						"default": "bank"
+					},
+					{
+						"id": "Coal",
+						"label": "Coal",
+						"default": "bank"
+					},
+					{
+						"id": "Silver ore",
+						"label": "Silver ore",
+						"default": "bank"
+					},
+					{
+						"id": "Gold ore",
+						"label": "Gold ore",
+						"default": "bank"
+					},
+					{
+						"id": "Mithril ore",
+						"label": "Mithril ore",
+						"default": "bank"
+					},
+					{
+						"id": "Adamantite ore",
+						"label": "Adamantite ore",
+						"default": "bank"
+					},
+					{
+						"id": "Runite ore",
+						"label": "Runite ore",
+						"default": "bank"
+					}
+				],
+				"default": "bank",
+				"note": "Drops happen when the inventory fills up. Includes the ore stall, robbed while a guard passes.",
+				"visible_when": [
+					{
+						"id": "stall",
+						"equals": "Port Roberts"
+					},
+					{
+						"id": "port_stall",
+						"equals": "Cannonball stall"
+					}
+				]
+			},
+			{
+				"id": "loot_ore",
+				"kind": "grid",
+				"label": "Ore stall loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					}
+				],
+				"items": [
+					{
+						"id": "Iron ore",
+						"label": "Iron ore",
+						"default": "bank"
+					},
+					{
+						"id": "Coal",
+						"label": "Coal",
+						"default": "bank"
+					},
+					{
+						"id": "Silver ore",
+						"label": "Silver ore",
+						"default": "bank"
+					},
+					{
+						"id": "Gold ore",
+						"label": "Gold ore",
+						"default": "bank"
+					},
+					{
+						"id": "Mithril ore",
+						"label": "Mithril ore",
+						"default": "bank"
+					},
+					{
+						"id": "Adamantite ore",
+						"label": "Adamantite ore",
+						"default": "bank"
+					},
+					{
+						"id": "Runite ore",
+						"label": "Runite ore",
+						"default": "bank"
+					},
+					{
+						"id": "Uncut sapphire",
+						"label": "Uncut sapphire",
+						"default": "bank"
+					},
+					{
+						"id": "Uncut emerald",
+						"label": "Uncut emerald",
+						"default": "bank"
+					},
+					{
+						"id": "Uncut ruby",
+						"label": "Uncut ruby",
+						"default": "bank"
+					},
+					{
+						"id": "Uncut diamond",
+						"label": "Uncut diamond",
+						"default": "bank"
+					},
+					{
+						"id": "Sapphire",
+						"label": "Sapphire",
+						"default": "bank"
+					},
+					{
+						"id": "Emerald",
+						"label": "Emerald",
+						"default": "bank"
+					},
+					{
+						"id": "Ruby",
+						"label": "Ruby",
+						"default": "bank"
+					},
+					{
+						"id": "Diamond",
+						"label": "Diamond",
+						"default": "bank"
+					}
+				],
+				"default": "bank",
+				"note": "Drops happen when the inventory fills up. Includes the gem stall, robbed while a guard passes.",
+				"visible_when": [
+					{
+						"id": "stall",
+						"equals": "Port Roberts"
+					},
+					{
+						"id": "port_stall",
+						"equals": "Ore stall"
+					}
+				]
+			},
+			{
+				"id": "loot_gem",
+				"kind": "grid",
+				"label": "Gem stall loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					}
+				],
+				"items": [
+					{
+						"id": "Uncut sapphire",
+						"label": "Uncut sapphire",
+						"default": "bank"
+					},
+					{
+						"id": "Uncut emerald",
+						"label": "Uncut emerald",
+						"default": "bank"
+					},
+					{
+						"id": "Uncut ruby",
+						"label": "Uncut ruby",
+						"default": "bank"
+					},
+					{
+						"id": "Uncut diamond",
+						"label": "Uncut diamond",
+						"default": "bank"
+					},
+					{
+						"id": "Sapphire",
+						"label": "Sapphire",
+						"default": "bank"
+					},
+					{
+						"id": "Emerald",
+						"label": "Emerald",
+						"default": "bank"
+					},
+					{
+						"id": "Ruby",
+						"label": "Ruby",
+						"default": "bank"
+					},
+					{
+						"id": "Diamond",
+						"label": "Diamond",
+						"default": "bank"
+					},
+					{
+						"id": "Spice",
+						"label": "Spice",
+						"default": "bank"
+					}
+				],
+				"default": "bank",
+				"note": "Drops happen when the inventory fills up. Includes the spice stall, robbed while a guard passes.",
+				"visible_when": [
+					{
+						"id": "stall",
+						"equals": "Port Roberts"
+					},
+					{
+						"id": "port_stall",
+						"equals": "Gem stall"
+					}
+				]
+			},
+			{
+				"id": "loot_spice",
+				"kind": "grid",
+				"label": "Spice stall loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					}
+				],
+				"items": [
+					{
+						"id": "Spice",
+						"label": "Spice",
+						"default": "bank"
+					},
+					{
+						"id": "Silver ore",
+						"label": "Silver ore",
+						"default": "bank"
+					},
+					{
+						"id": "Silver bar",
+						"label": "Silver bar",
+						"default": "bank"
+					},
+					{
+						"id": "Tiara",
+						"label": "Tiara",
+						"default": "bank"
+					}
+				],
+				"default": "bank",
+				"note": "Drops happen when the inventory fills up. Includes the silver stall, robbed while a guard passes.",
+				"visible_when": [
+					{
+						"id": "stall",
+						"equals": "Port Roberts"
+					},
+					{
+						"id": "port_stall",
+						"equals": "Spice stall"
+					}
+				]
+			},
+			{
+				"id": "loot_silver",
+				"kind": "grid",
+				"label": "Silver stall loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					}
+				],
+				"items": [
+					{
+						"id": "Silver ore",
+						"label": "Silver ore",
+						"default": "bank"
+					},
+					{
+						"id": "Silver bar",
+						"label": "Silver bar",
+						"default": "bank"
+					},
+					{
+						"id": "Tiara",
+						"label": "Tiara",
+						"default": "bank"
+					},
+					{
+						"id": "Raw salmon",
+						"label": "Raw salmon",
+						"default": "bank"
+					},
+					{
+						"id": "Raw tuna",
+						"label": "Raw tuna",
+						"default": "bank"
+					},
+					{
+						"id": "Raw lobster",
+						"label": "Raw lobster",
+						"default": "bank"
+					},
+					{
+						"id": "Raw swordtip squid",
+						"label": "Raw swordtip squid",
+						"default": "bank"
+					},
+					{
+						"id": "Raw giant krill",
+						"label": "Raw giant krill",
+						"default": "bank"
+					},
+					{
+						"id": "Raw haddock",
+						"label": "Raw haddock",
+						"default": "bank"
+					}
+				],
+				"default": "bank",
+				"note": "Drops happen when the inventory fills up. Includes the fish stall, robbed while a guard passes.",
+				"visible_when": [
+					{
+						"id": "stall",
+						"equals": "Port Roberts"
+					},
+					{
+						"id": "port_stall",
+						"equals": "Silver stall"
+					}
+				]
+			},
+			{
+				"id": "loot_fish",
+				"kind": "grid",
+				"label": "Fish stall loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					}
+				],
+				"items": [
+					{
+						"id": "Raw salmon",
+						"label": "Raw salmon",
+						"default": "bank"
+					},
+					{
+						"id": "Raw tuna",
+						"label": "Raw tuna",
+						"default": "bank"
+					},
+					{
+						"id": "Raw lobster",
+						"label": "Raw lobster",
+						"default": "bank"
+					},
+					{
+						"id": "Raw swordtip squid",
+						"label": "Raw swordtip squid",
+						"default": "bank"
+					},
+					{
+						"id": "Raw giant krill",
+						"label": "Raw giant krill",
+						"default": "bank"
+					},
+					{
+						"id": "Raw haddock",
+						"label": "Raw haddock",
+						"default": "bank"
+					},
+					{
+						"id": "Bear fur",
+						"label": "Bear fur",
+						"default": "bank"
+					},
+					{
+						"id": "Grey wolf fur",
+						"label": "Grey wolf fur",
+						"default": "bank"
+					}
+				],
+				"default": "bank",
+				"note": "Drops happen when the inventory fills up. Includes the fur stall, robbed while a guard passes.",
+				"visible_when": [
+					{
+						"id": "stall",
+						"equals": "Port Roberts"
+					},
+					{
+						"id": "port_stall",
+						"equals": "Fish stall"
+					}
+				]
+			},
+			{
+				"id": "loot_fur",
+				"kind": "grid",
+				"label": "Fur stall loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					}
+				],
+				"items": [
+					{
+						"id": "Bear fur",
+						"label": "Bear fur",
+						"default": "bank"
+					},
+					{
+						"id": "Grey wolf fur",
+						"label": "Grey wolf fur",
+						"default": "bank"
+					},
+					{
+						"id": "Silk",
+						"label": "Silk",
+						"default": "bank"
+					}
+				],
+				"default": "bank",
+				"note": "Drops happen when the inventory fills up. Includes the silk stall, robbed while a guard passes.",
+				"visible_when": [
+					{
+						"id": "stall",
+						"equals": "Port Roberts"
+					},
+					{
+						"id": "port_stall",
+						"equals": "Fur stall"
+					}
+				]
+			},
+			{
+				"id": "loot_silk",
+				"kind": "grid",
+				"label": "Silk stall loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					}
+				],
+				"items": [
+					{
+						"id": "Silk",
+						"label": "Silk",
+						"default": "bank"
+					},
+					{
+						"id": "Potato",
+						"label": "Potato",
+						"default": "bank"
+					},
+					{
+						"id": "Cabbage",
+						"label": "Cabbage",
+						"default": "bank"
+					},
+					{
+						"id": "Onion",
+						"label": "Onion",
+						"default": "bank"
+					},
+					{
+						"id": "Tomato",
+						"label": "Tomato",
+						"default": "bank"
+					},
+					{
+						"id": "Garlic",
+						"label": "Garlic",
+						"default": "bank"
+					}
+				],
+				"default": "bank",
+				"note": "Drops happen when the inventory fills up. Includes the veg stall, robbed while a guard passes.",
+				"visible_when": [
+					{
+						"id": "stall",
+						"equals": "Port Roberts"
+					},
+					{
+						"id": "port_stall",
+						"equals": "Silk stall"
+					}
+				]
+			},
+			{
+				"id": "loot_veg",
+				"kind": "grid",
+				"label": "Veg stall loot",
+				"search": "Search loot",
+				"columns": [
+					{
+						"id": "bank",
+						"label": "Bank"
+					},
+					{
+						"id": "drop",
+						"label": "Drop"
+					}
+				],
+				"items": [
+					{
+						"id": "Potato",
+						"label": "Potato",
+						"default": "bank"
+					},
+					{
+						"id": "Cabbage",
+						"label": "Cabbage",
+						"default": "bank"
+					},
+					{
+						"id": "Onion",
+						"label": "Onion",
+						"default": "bank"
+					},
+					{
+						"id": "Tomato",
+						"label": "Tomato",
+						"default": "bank"
+					},
+					{
+						"id": "Garlic",
+						"label": "Garlic",
+						"default": "bank"
+					}
+				],
+				"default": "bank",
+				"note": "Drops happen when the inventory fills up.",
+				"visible_when": [
+					{
+						"id": "stall",
+						"equals": "Port Roberts"
+					},
+					{
+						"id": "port_stall",
+						"equals": "Veg stall"
+					}
+				]
 			}
 		]
 	},
@@ -40,6 +877,8 @@
 		"skills": [
 			"Thieving"
 		],
-		"uniques": [20663]
+		"uniques": [
+			20663
+		]
 	}
 }

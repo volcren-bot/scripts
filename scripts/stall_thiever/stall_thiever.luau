@@ -80,10 +80,7 @@ local CONST = {
 		LURE_CLOSE = 4,
 		BANK = { name = "Bank booth", options = { "Bank", "Use" }, stand = { x = 1611, y = 3681 }, plane = 2 },
 		THIEVING = 5,
-		JUNK = { "Bread", "Chocolate slice" },
 		FOOD = { "Slice of cake", "2/3 cake", "Chocolate slice", "Bread", "Cake" },
-		FOOD_OPTION = "Eat",
-		EAT_MS = 1800,
 	},
 	TEA = {
 		STALL = {
@@ -97,7 +94,7 @@ local CONST = {
 		},
 		STAND = { x = 3268, y = 3410 },
 		THIEVING = 5,
-		JUNK = { "Cup of tea" },
+		BANK = { name = "Bank booth", options = { "Bank", "Use" }, stand = { x = 3253, y = 3420 }, plane = 0 },
 	},
 	PORT_ROBERTS = {
 		STALLS = {
@@ -138,23 +135,19 @@ local CONST = {
 		STALE_MS = 12000,
 		BANK = { name = "Bank booth", options = { "Bank", "Use" }, stand = { x = 1882, y = 3315 } },
 		FULL_FREE = 1,
+		DROP_STAND = { x = 1873, y = 3297 },
+		BANK_BELOW_DROPS = 6,
 		PICK_MS = 5000,
 		POLL_MS = 100,
 	},
+	FOOD_OPTION = "Eat",
+	EAT_MS = 1800,
+	EAT_COOLDOWN_MS = 1500,
 	BASKET = "Basket",
 	STRAWBERRY = "Strawberry",
 	BASKET_PARTIAL = "Strawberries(1..4)",
 	BASKET_FULL = 5,
 	BASKET_FILL_MS = 2400,
-	JUNK = {
-		"Cooking apple",
-		"Banana",
-		"Jangerberries",
-		"Lemon",
-		"Lime",
-		"Redberries",
-		"Pineapple",
-	},
 }
 
 local Read, Game, Loop, Handler, Bakers, Port = {}, {}, {}, {}, {}, {}
@@ -176,7 +169,7 @@ local CONFIG = {
 
 local PROFILE = "fruit"
 local STALL = CONST.STALL
-local JUNK: { string } = CONST.JUNK
+local JUNK: { string } = {}
 local PORT_STALL = ""
 
 local stats = { trips = 0, steals = 0, failures = 0, lures = 0, arrests = 0 }
@@ -194,6 +187,7 @@ type RunState = {
 	crowded_at: number,
 	skip: { [string]: boolean },
 	hitpoints: number,
+	ate_at: number,
 	chat_uid: number,
 	lures_in_row: number,
 	steals_since_lure: number,
@@ -216,6 +210,7 @@ local S: RunState = {
 	crowded_at = 0,
 	skip = {},
 	hitpoints = 0,
+	ate_at = 0,
 	chat_uid = 0,
 	lures_in_row = 0,
 	steals_since_lure = 0,
@@ -243,6 +238,7 @@ type Snapshot = {
 	items: { Slot },
 	free: number,
 	junk: { number },
+	to_eat: Slot?,
 	loose_strawberries: { number },
 	fill_target: number?,
 	fill_started: boolean,
@@ -264,13 +260,18 @@ local plan: Plan = {}
 local report = StatsReport.new()
 
 local JUNK_SET: { [string]: boolean } = {}
-local function set_junk(names: { string })
-	JUNK, JUNK_SET = names, {}
-	for _, name in ipairs(names) do
-		JUNK_SET[string.lower(name)] = true
+local EAT_SET: { [string]: boolean } = {}
+local function set_loot(loot: { [string]: string }?)
+	JUNK, JUNK_SET, EAT_SET = {}, {}, {}
+	for name, column in pairs(loot or {}) do
+		if column == "drop" then
+			table.insert(JUNK, name)
+			JUNK_SET[string.lower(name)] = true
+		elseif column == "eat" then
+			EAT_SET[string.lower(name)] = true
+		end
 	end
 end
-set_junk(CONST.JUNK)
 
 local FOOD_RANK: { [string]: number } = {}
 for rank, name in ipairs(CONST.BAKER.FOOD) do
@@ -319,7 +320,7 @@ function Read.inventory(snapshot: Snapshot)
 	snapshot.free = 28 - #items
 	snapshot.junk, snapshot.loose_strawberries, snapshot.fill_target, snapshot.to_bank = {}, {}, nil, 0
 	snapshot.fill_started = false
-	snapshot.food = nil
+	snapshot.food, snapshot.to_eat = nil, nil
 
 	local best_fill, empty_basket, best_food = 0, nil, math.huge
 	for _, item in ipairs(items) do
@@ -330,6 +331,8 @@ function Read.inventory(snapshot: Snapshot)
 		end
 		if JUNK_SET[name] then
 			table.insert(snapshot.junk, item.slot)
+		elseif EAT_SET[name] then
+			snapshot.to_eat = snapshot.to_eat or item
 		elseif name == "strawberry" then
 			table.insert(snapshot.loose_strawberries, item.slot)
 		end
@@ -380,6 +383,10 @@ function Read.crowded(): boolean
 		end
 	end
 	return false
+end
+
+function Read.eat_cooldown(): number
+	return math.max(0, S.ate_at + CONST.EAT_COOLDOWN_MS - time())
 end
 
 function Read.can_alternate(): boolean
@@ -530,6 +537,8 @@ function Game.bank_kinds(): { string }
 		return { "PORT" }
 	elseif PROFILE == "bakers" then
 		return { "BAKER" }
+	elseif PROFILE == "tea" then
+		return { "TEA" }
 	elseif CONFIG.bank == "chest" then
 		return { "CHEST", "BOOTH" }
 	elseif CONFIG.bank == "booth" then
@@ -544,6 +553,7 @@ function Game.open_bank(kind: string): boolean
 	local bank = if kind == "BAKER"
 		then CONST.BAKER.BANK
 		elseif kind == "PORT" then CONST.PORT_ROBERTS.BANK
+		elseif kind == "TEA" then CONST.TEA.BANK
 		else (CONST.BANK :: any)[kind]
 	Log.log(NAME, `Walking to the {string.lower(bank.name)}`)
 	if not Walker.walk(bank.stand, { near = 2, plane = bank.plane }) then
@@ -608,7 +618,8 @@ function Game.use_bank(): boolean
 			return false
 		end
 	end
-	if PROFILE ~= "fruit" then
+	local strawberry = string.lower(CONST.STRAWBERRY)
+	if PROFILE ~= "fruit" or JUNK_SET[strawberry] or EAT_SET[strawberry] then
 		return true
 	end
 	local slot = Bankmain.index_of(CONST.BASKET)
@@ -717,7 +728,12 @@ function Loop.get_state(): State
 	elseif PROFILE == "port_roberts" then
 		return Port.pick_state(skipped)
 	elseif PROFILE == "tea" then
-		return if snap.free == 0 and not skipped["DROP"] then "DROP" else "STEAL"
+		if snap.free > 0 then
+			return "STEAL"
+		elseif #snap.junk == 0 then
+			return "BANK"
+		end
+		return if skipped["DROP"] then "STEAL" else "DROP"
 	end
 
 	if not snap.inside then
@@ -727,6 +743,9 @@ function Loop.get_state(): State
 	local can_fill = #snap.loose_strawberries > 0 and snap.fill_target ~= nil and not skipped["FILL"]
 	if can_fill then
 		plan.fill = { from = snap.loose_strawberries[1], to = snap.fill_target :: number, direct = snap.fill_started }
+	end
+	if snap.to_eat ~= nil and not skipped["EAT"] and (snap.free == 0 or Read.eat_cooldown() == 0) then
+		return "EAT"
 	end
 	if snap.free == 0 then
 		if #snap.junk > 0 and not skipped["DROP"] then
@@ -989,6 +1008,27 @@ function Handler.bakers_steal()
 	end
 end
 
+function Handler.eat_fruit()
+	local fruit = snap.to_eat :: Slot
+	local before = #snap.items
+	Game.deselect()
+	sleep(Read.eat_cooldown())
+	Log.log(NAME, `Eating the {string.lower(fruit.name or "fruit")}`)
+	if not Inventory.interact_slot(fruit.slot, CONST.FOOD_OPTION) then
+		S.skip["EAT"] = true
+		return
+	end
+	local waited = 0
+	while waited < CONST.EAT_MS do
+		sleep(CONST.STALL.POLL_MS)
+		waited += CONST.STALL.POLL_MS
+		if (Inventory.count_used() or before) < before then
+			S.ate_at = time()
+			return
+		end
+	end
+end
+
 function Handler.eat()
 	local hitpoints = Player.hitpoints() or 0
 	local before = #snap.items
@@ -1000,12 +1040,12 @@ function Handler.eat()
 	end
 	Log.log(NAME, `Hitpoints at {hitpoints}, eating {name}`)
 	Game.deselect()
-	if not Inventory.interact_slot(snap.food :: number, CONST.BAKER.FOOD_OPTION) then
+	if not Inventory.interact_slot(snap.food :: number, CONST.FOOD_OPTION) then
 		S.skip["EAT"] = true
 		return
 	end
 	local waited = 0
-	while waited < CONST.BAKER.EAT_MS do
+	while waited < CONST.EAT_MS do
 		sleep(100)
 		waited += 100
 		local now = Player.hitpoints()
@@ -1115,7 +1155,7 @@ do
 	end
 end
 
-type GuardTrack = { x: number, y: number, since: number, seen: number }
+type GuardTrack = { x: number, y: number, at: number?, since: number, seen: number, arrival_seen: boolean }
 
 local guards: { [number]: GuardTrack } = {}
 
@@ -1134,11 +1174,21 @@ function Port.track()
 	for _, npc in ipairs(Npcs.find(CONST.PORT_ROBERTS.GUARD) or {}) do
 		local seen = guards[npc.index]
 		if seen == nil then
-			guards[npc.index] = { x = npc.x, y = npc.y, since = tick - CONST.PORT_ROBERTS.DWELL, seen = tick }
+			guards[npc.index] = {
+				x = npc.x,
+				y = npc.y,
+				at = LOOP_INDEX[tile_key(npc.x, npc.y)],
+				since = tick - CONST.PORT_ROBERTS.DWELL,
+				seen = tick,
+				arrival_seen = false,
+			}
 		else
 			if seen.x ~= npc.x or seen.y ~= npc.y then
+				local cutting_corner = if seen.at then (seen.at + 1) % #LOOP_TILES else nil
 				seen.x, seen.y = npc.x, npc.y
-				seen.since = if tick - seen.seen > 1 then seen.seen + 1 else tick
+				seen.at = LOOP_INDEX[tile_key(npc.x, npc.y)] or cutting_corner
+				seen.arrival_seen = tick - seen.seen <= 1
+				seen.since = if seen.arrival_seen then tick else seen.seen + 1
 			end
 			seen.seen = tick
 		end
@@ -1173,12 +1223,12 @@ function Port.danger(name: string, lead: number, wide: boolean, eta: number?): b
 	local tick = Read.current_tick(game_state())
 	local near = ahead(before[1], here)
 	for _, guard in pairs(guards) do
-		local at = LOOP_INDEX[tile_key(guard.x, guard.y)]
+		local at = guard.at
 		if at ~= nil and tick - guard.seen <= 3 then
 			local d = ahead(at, here)
 			local stood = tick - guard.since
 			if d == 0 then
-				if eta == nil or stood + eta < P.DWELL + 1 then
+				if eta == nil or not guard.arrival_seen or stood + eta < P.DWELL + 1 then
 					return true
 				end
 			elseif d < near or (d == near and (wide or stood >= P.DWELL - lead)) then
@@ -1250,8 +1300,12 @@ function Port.pick_state(skipped: { [string]: boolean }): State
 	elseif not Port.in_plaza(snap.pos, snap.plane) then
 		return "RETURN"
 	end
-	if snap.free <= CONST.PORT_ROBERTS.FULL_FREE and not skipped["BANK"] then
-		return "BANK"
+	if snap.free <= CONST.PORT_ROBERTS.FULL_FREE then
+		if #snap.junk > 0 and not skipped["DROP"] then
+			return "DROP"
+		elseif not skipped["BANK"] then
+			return "BANK"
+		end
 	end
 	return "PORT"
 end
@@ -1483,11 +1537,7 @@ local function login()
 end
 
 local function drop()
-	local what = if PROFILE == "fruit"
-		then "cheap fruit"
-		elseif PROFILE == "tea" then "cups of tea"
-		else "bread and chocolate slices"
-	Log.log(NAME, `Dropping {#snap.junk} {what}`)
+	Log.log(NAME, `Dropping {#snap.junk} unwanted items`)
 	if not Inventory.shift_drop(JUNK :: { string | number }) then
 		S.skip["DROP"] = true
 	end
@@ -1524,6 +1574,7 @@ Handler.tea_states = {
 		end
 	end,
 	DROP = drop,
+	BANK = Handler.bank,
 } :: States
 
 Handler.port_roberts_states = {
@@ -1531,6 +1582,17 @@ Handler.port_roberts_states = {
 	LOGIN = login,
 	PORT = Handler.port,
 	JAIL = Handler.jail,
+	DROP = function()
+		S.port_at = nil
+		if Walker.walk(CONST.PORT_ROBERTS.DROP_STAND, { near = 0, plane = 0, transports = false }) then
+			drop()
+			if #snap.junk < CONST.PORT_ROBERTS.BANK_BELOW_DROPS then
+				Handler.port_bank()
+			end
+		else
+			S.skip["DROP"] = true
+		end
+	end,
 	BANK = Handler.port_bank,
 	RETURN = Handler.port_return,
 } :: States
@@ -1560,6 +1622,7 @@ Handler.fruit_states = {
 			Game.deselect()
 		end
 	end,
+	EAT = Handler.eat_fruit,
 	DROP = drop,
 	BANK = Handler.bank,
 	RETURN = Handler.return_to_house,
@@ -1567,25 +1630,25 @@ Handler.fruit_states = {
 
 local STALLS = { "Fruit stalls", "Baker's stalls", "Tea stall", "Port Roberts" }
 
-local chosen = { stall = STALLS[1], port_stall = CONST.PORT_ROBERTS.STALLS[1] }
+local chosen_stall = STALLS[1]
 
 function Loop.apply_stall(values: { [string]: any })
-	chosen.stall, chosen.port_stall = values.stall, values.port_stall
+	chosen_stall = values.stall
 	if values.stall == STALLS[2] then
 		PROFILE, NAME, STALL = "bakers", "Baker's stalls", CONST.BAKER.STALL
-		set_junk(CONST.BAKER.JUNK)
+		set_loot(values.loot_bakers)
 		Handler.states = Handler.bakers_states
 	elseif values.stall == STALLS[3] then
 		PROFILE, NAME, STALL = "tea", "Tea stall", CONST.TEA.STALL
-		set_junk(CONST.TEA.JUNK)
+		set_loot(values.loot_tea)
 		Handler.states = Handler.tea_states
 	elseif values.stall == STALLS[4] then
 		PROFILE, NAME, PORT_STALL = "port_roberts", "Port Roberts", values.port_stall
-		set_junk({})
+		set_loot(values[`loot_{string.lower(string.match(PORT_STALL, "^%a+") or "")}`])
 		Handler.states = Handler.port_roberts_states
 	else
 		PROFILE, NAME, STALL = "fruit", "Fruit stalls", CONST.STALL
-		set_junk(CONST.JUNK)
+		set_loot(values.loot_fruit)
 		Handler.states = Handler.fruit_states
 	end
 end
@@ -1595,17 +1658,15 @@ function Loop.poll_settings()
 	if values == nil then
 		return
 	end
-	local switched = values.stall ~= chosen.stall
-	if not switched and PROFILE == "port_roberts" and values.port_stall ~= PORT_STALL then
-		PORT_STALL = values.port_stall
-		chosen.port_stall = values.port_stall
-		Log.log(NAME, `Port Roberts stall changed to {PORT_STALL}`)
-		return
-	end
-	if not switched then
-		return
-	end
+	local switched = values.stall ~= chosen_stall
+	local port_before = PORT_STALL
 	Loop.apply_stall(values)
+	if not switched then
+		if PROFILE == "port_roberts" and PORT_STALL ~= port_before then
+			Log.log(NAME, `Port Roberts stall changed to {PORT_STALL}`)
+		end
+		return
+	end
 	S.sticky, S.skip, plan = nil, {}, {}
 	S.hitpoints, S.lures_in_row, S.steals_since_lure = 0, 0, 0
 	S.port_at, S.port_clicked_at, S.in_jail, S.amulet_tried = nil, 0, false, false
@@ -1634,13 +1695,13 @@ function Loop.run()
 	Pets.expect(CONST.PET)
 
 	while not S.finished do
+		Loop.poll_settings()
 		local state: State = Loop.get_state()
 		Loop.check_timeouts()
 		if S.finished then
 			break
 		end
 		close_stray(state == "BANK")
-		Loop.poll_settings()
 		Handler.states[state]()
 		Pets.check()
 
