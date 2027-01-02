@@ -14,6 +14,7 @@ local Camera = require("@volcren/camera")
 local Chat = require("@volcren/chat")
 local ChatOptions = require("@volcren/chat_options")
 local EquipmentLayout = require("@volcren/equipment_layout")
+local FarmingTools = require("@volcren/farming_tools")
 local GameState = require("@volcren/game_state")
 local Handoff = require("@volcren/handoff")
 local Inventory = require("@volcren/inventory")
@@ -977,7 +978,10 @@ function Read.outfit(): EquipmentLayout.Layout
 end
 
 function Read.keepsakes(outfit: EquipmentLayout.Layout, cans: { number | string }): { number | string }
-	local keep: { number | string } = { CONST.DIBBER, CONST.SPADE }
+	local keep: { number | string } = { CONST.SPADE }
+	if not FarmingTools.can_plant_by_hand() then
+		table.insert(keep, CONST.DIBBER)
+	end
 	for _, can in cans do
 		table.insert(keep, can)
 	end
@@ -1068,7 +1072,7 @@ function Task.prepare(): boolean
 	if
 		not Task.bank_unneeded(outfit, keep)
 		or not Task.withdraw_travel_items()
-		or not Task.withdraw_tool(CONST.DIBBER)
+		or not (FarmingTools.can_plant_by_hand() or Task.withdraw_tool(CONST.DIBBER))
 		or not Task.withdraw_tool(CONST.SPADE)
 		or not (if gricoller then Task.withdraw_tool(CONST.GRICOLLER.NAME) else Task.withdraw_watering_cans())
 		or not EquipmentLayout.withdraw(outfit)
@@ -1130,7 +1134,7 @@ function Game.poll_settings()
 end
 
 function Game.missing_tools(carried: Carried): string?
-	if not carried.dibber then
+	if not carried.dibber and not FarmingTools.can_plant_by_hand() then
 		return "no seed dibber in the inventory"
 	end
 	if not carried.spade then
